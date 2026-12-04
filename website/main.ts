@@ -12,6 +12,11 @@ for (const button of downloads.querySelectorAll<HTMLElement>("[data-os]")) {
   if (mine) downloads.prepend(button);
 }
 
+// Phones can't install the app: say so above the download buttons.
+if (/iPhone|iPad|iPod|Android/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)) {
+  document.getElementById("phone-note")?.removeAttribute("hidden");
+}
+
 const wordmark = document.getElementById("wordmark") as HTMLCanvasElement | null;
 if (wordmark) drawWordmark(wordmark);
 

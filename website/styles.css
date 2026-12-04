@@ -70,6 +70,7 @@ a:focus-visible {
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  text-wrap: balance;
 }
 
 .lede {
@@ -214,6 +215,21 @@ a:focus-visible {
   color: var(--fg);
 }
 
+.phone-note {
+  max-width: 340px;
+  padding: 10px 14px;
+  border: 1px solid #ffffff1f;
+  border-radius: 12px;
+  background: #ffffff08;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.phone-note[hidden] {
+  display: none;
+}
+
 /* ───────────────────────── Screenshots ───────────────────────── */
 
 /* Each screenshot sits in a window frame, lifted off the page. */
@@ -300,6 +316,47 @@ a:focus-visible {
 @media (max-width: 760px) {
   .gallery {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Phones: the screenshots are wide desktop windows, so crop each to the part that matters
+   instead of shrinking the whole window to an unreadable strip. */
+@media (max-width: 600px) {
+  /* The fade-to-centre mask is too narrow on a tall screen, so dots ran through the text. */
+  .blanket {
+    -webkit-mask-image: linear-gradient(#0006, #0002 40%, #0002 70%, #0006);
+    mask-image: linear-gradient(#0006, #0002 40%, #0002 70%, #0006);
+  }
+
+  .nav {
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+  }
+
+  .hero {
+    padding-bottom: 48px;
+  }
+
+  .hero__icon {
+    width: 72px;
+    height: 72px;
+  }
+
+  .lede {
+    font-size: 16px;
+  }
+
+  /* Each app screen keeps its content in a centred column. */
+  .gallery .shot img {
+    aspect-ratio: 1;
+    object-fit: cover;
+    object-position: 50% 0;
+  }
+
+  /* The interview screen: keep the design and the interviewer's question on the right. */
+  .shot--hero img {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: 100% 0;
   }
 }
 
