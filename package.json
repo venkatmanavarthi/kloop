@@ -2,7 +2,7 @@
   "name": "krackloop",
   "productName": "KrackLoop",
   "version": "0.1.0",
-  "description": "Free, open-source interview practice for any field.",
+  "description": "Voice-based AI mock interviewer for software engineers: system design, technical and behavioural rounds.",
   "license": "MIT",
   "homepage": "https://github.com/venkatmanavarthi/kloop",
   "repository": "github:venkatmanavarthi/kloop",

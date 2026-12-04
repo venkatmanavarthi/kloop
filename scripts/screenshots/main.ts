@@ -42,9 +42,9 @@ app.whenReady().then(async () => {
   await click('[data-kind-pick="jd"]');
   await run(`
     const form = document.getElementById("setup");
-    form.elements.jobDescription.value = "ICU Registered Nurse, St Mary's Hospital. Provide direct care to critically ill adults, titrate vasoactive infusions, manage ventilated patients and lead rapid responses. 2+ years acute care experience, ACLS required.";
-    form.elements.role.value = "ICU Nurse";
-    form.elements.company.value = "St Mary's Hospital";
+    form.elements.jobDescription.value = "Senior Backend Engineer, Payments Platform at Northwind. Design and run Go services handling 20k requests a second, build idempotent payment APIs, own Postgres schema changes and share on-call. 5+ years building distributed systems; Kafka and Kubernetes a plus.";
+    form.elements.role.value = "Senior Backend Engineer";
+    form.elements.company.value = "Northwind";
     document.activeElement.blur();
   `);
   await shot("setup");

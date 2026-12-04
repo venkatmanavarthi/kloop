@@ -77,9 +77,9 @@ const setup = (kind: string, extra: object) => ({ kind, role: "", company: "", j
 
 const sessions = [
   { id: "a", startedAt: now - 2 * 3_600_000, setup: setup("system", { problem: "Design a URL shortener" }), plan, turns, elapsedMs: 2_580_000, board, endedAt: now - 3_600_000, feedback },
-  { id: "b", startedAt: now - day, setup: setup("jd", { role: "ICU Nurse", company: "St Mary's Hospital", minutes: 30 }), plan: null, turns: turns.slice(0, 1), elapsedMs: 120_000, endedAt: null, feedback: null },
+  { id: "b", startedAt: now - day, setup: setup("jd", { role: "Senior Backend Engineer", company: "Northwind", minutes: 30 }), plan: null, turns: turns.slice(0, 1), elapsedMs: 120_000, endedAt: null, feedback: null },
   { id: "c", startedAt: now - 3 * day, setup: setup("tech", { topic: "Kubernetes", level: "mid", minutes: 30 }), plan: null, turns, elapsedMs: 1_800_000, endedAt: now - 3 * day, feedback: { ...feedback, verdict: "getting there" } },
-  { id: "d", startedAt: now - 5 * day, setup: setup("jd", { role: "Account Executive", company: "Northwind", minutes: 30 }), plan: null, turns, elapsedMs: 1_800_000, endedAt: now - 5 * day, feedback: { ...feedback, verdict: "strong" } },
+  { id: "d", startedAt: now - 5 * day, setup: setup("jd", { role: "Staff Frontend Engineer", company: "Contoso", minutes: 30 }), plan: null, turns, elapsedMs: 1_800_000, endedAt: now - 5 * day, feedback: { ...feedback, verdict: "strong" } },
   { id: "e", startedAt: now - 8 * day, setup: setup("tech", { topic: "React", level: "senior" }), plan: null, turns, elapsedMs: 2_700_000, endedAt: now - 8 * day, feedback: { ...feedback, verdict: "needs work" } },
 ];
 

@@ -5,26 +5,28 @@
 <h1 align="center">KrackLoop</h1>
 
 <p align="center">
-  Free, open-source interview practice for any field.<br />
-  Talk to an AI interviewer, get honest feedback, and walk into the real one ready.
+  An open-source, voice-based AI mock interviewer for software engineers.<br />
+  Rehearse system design, technical and behavioural rounds out loud, then get feedback you can act on.
 </p>
 
 <p align="center">
   <a href="https://venkatmanavarthi.github.io/kloop/"><strong>Download</strong></a> ·
-  <a href="https://github.com/venkatmanavarthi/kloop/releases">Releases</a>
+  <a href="https://github.com/venkatmanavarthi/kloop/releases">Releases</a> ·
+  <a href="https://testflight.apple.com/join/Tb3CHZpR">iOS beta</a>
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-f5f5f5?style=flat-square&labelColor=0a0a0a" /></a>
-  <img alt="Platforms: macOS, Windows, Linux" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-f5f5f5?style=flat-square&labelColor=0a0a0a" />
+  <img alt="Platforms: macOS, Windows, Linux, iOS" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux%20%C2%B7%20iOS-f5f5f5?style=flat-square&labelColor=0a0a0a" />
   <a href="../../actions/workflows/build.yml"><img alt="Build app" src="https://img.shields.io/badge/build-run%20workflow-f5f5f5?style=flat-square&labelColor=0a0a0a&logo=githubactions&logoColor=f5f5f5" /></a>
 </p>
 
 ---
 
-Whether you're a nurse, teacher, accountant, salesperson or software engineer, KrackLoop runs a
-realistic, spoken mock interview for the job you're going for. You just talk: it listens, asks
-follow-ups, keeps to time, and tells you what went well and what to work on.
+KrackLoop runs a realistic, spoken mock interview for the engineering role you're going for. You
+talk through your answer the way you would with a real interviewer: it listens, pushes back with
+follow-ups, keeps the round to time, and finishes with a written review of what went well and what
+to work on.
 
 <p align="center">
   <img src="website/screenshots/interview.png" alt="A system design interview in KrackLoop" width="820" />
@@ -32,19 +34,38 @@ follow-ups, keeps to time, and tells you what went well and what to work on.
 
 ## Features
 
-- **Three kinds of interview**
-  - **Job description:** paste a posting and get the interview that role would really have.
-  - **Technology:** a deep technical round on one stack, language or tool, pitched at your level.
-  - **System design:** design a system out loud on a shared whiteboard the interviewer can draw on too.
-- **Hands-free and real-length.** Up to 45 minutes, voice in and voice out, paced against a clock
-  like a real interviewer. Prefer typing? Turn speech off.
-- **Honest feedback.** A readiness verdict, your top strengths and improvements, and a stronger
-  answer for each main question, plus the full transcript.
+- **Three kinds of round**
+  - **System design:** design a URL shortener, a feed or a payments service out loud on a shared
+    whiteboard. Sketch boxes and arrows; the interviewer adds constraints, highlights weak spots and
+    draws on the board too.
+  - **Technical deep-dive:** a round on one technology (Postgres, Kubernetes, React, Go…), pitched
+    at your level from junior to staff, that keeps digging until it finds the edge of what you know.
+  - **From a job posting:** paste the description and get the mix of technical and behavioural
+    questions that team would actually ask.
+- **Hands-free and real-length.** 15 to 45 minutes, voice in and voice out, paced against a clock
+  like a real loop. Prefer typing? Turn speech off.
+- **Feedback you can act on.** A readiness verdict, your top strengths and gaps, and a
+  stronger model answer for each main question, plus the full transcript.
 - **Pick your providers.** The interviewer can be Anthropic (Claude), OpenAI, Google Gemini,
   OpenRouter, Groq, or a local model through Ollama. Voice and transcription work with OpenAI,
   ElevenLabs, Cartesia, Deepgram or Groq, or use your system voice for free.
 - **Private by design.** API keys are encrypted with your system keychain and sent only to their
   own provider. Interviews are saved on your machine, and you can pick up an unfinished one later.
+- **Desktop and iPhone.** An Electron app for macOS, Windows and Linux, and a native SwiftUI app
+  for iPhone and iPad, in [TestFlight beta](https://testflight.apple.com/join/Tb3CHZpR).
+
+## How it works
+
+| Piece | Where | What it does |
+| --- | --- | --- |
+| Planner | `src/core/interviewer.ts` | Turns your setup into a timed plan: interviewer persona, sections and goals |
+| Interviewer | `src/core/interviewer.ts` | Streams the model's next line against the plan and the clock |
+| Voice | `src/core/speech.ts`, `src/renderer/practice.ts` | Text-to-speech out; microphone in, with silence detection to end each answer, then transcription |
+| Whiteboard | `src/core/board.ts` | Shared board state; the interviewer edits it through JSON tags in its replies |
+| Reviewer | `src/core/interviewer.ts` | Grades the transcript (and the board) into a verdict, strengths, gaps and stronger answers |
+| Providers | `src/core/models.ts`, `src/core/providers.ts` | One streaming and structured-output interface over Claude, OpenAI-compatible APIs and Ollama |
+| Desktop app | `src/main`, `src/renderer` | Electron + TypeScript, built with Bun |
+| iOS app | `ios/` | Native SwiftUI port of the same core (iOS 16+) |
 
 ## Getting started
 
@@ -103,11 +124,11 @@ run `bun run screenshots` after changing the UI.
 
 ## Contributing
 
-Everyone is welcome, and you don't need to be a programmer. You can:
+Contributions are welcome. You can:
 
-- Share ideas or suggest features by opening an issue.
-- Tell us what interviews are like in your field.
-- Help write and review practice questions.
+- Report bugs or suggest features by opening an issue.
+- Share what real loops look like at your company: question styles, rubrics, pacing.
+- Help write and review system design problems and technical topics.
 - Fix bugs or build features: open an issue first for anything large.
 
 ## License
