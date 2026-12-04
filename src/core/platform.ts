@@ -2,8 +2,8 @@ import type { KeyName } from "./settings";
 
 // What the interviewer, models, speech, settings and sessions need from the machine they run on.
 // The desktop app backs it with Node files, the OS keychain via safeStorage and Node's fetch
-// (src/main/platform.ts); the mobile app with the iOS keychain, app files and a native HTTP bridge
-// (src/mobile/platform.ts). Nothing in src/core imports Electron or Capacitor directly.
+// (src/main/platform.ts). Nothing in src/core imports Electron directly. (The iOS app is native
+// SwiftUI in ios/ and has its own Swift port of this core.)
 
 export type Fetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 

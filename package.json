@@ -16,17 +16,12 @@
     "onboarding": "bun run build && bun scripts/onboarding.ts",
     "icon": "bun scripts/icon.ts",
     "screenshots": "bun scripts/screenshots.ts",
-    "mobile:build": "bun scripts/build-mobile.ts && cap sync ios",
-    "ios": "bun run mobile:build && cap open ios",
     "web:dev": "bun website/index.html",
     "web:build": "bun scripts/build-web.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
-    "@capacitor/cli": "9",
-    "@capacitor/core": "9",
-    "@capacitor/ios": "9",
     "@types/bun": "^1.4.4",
     "electron": "^45.0.0",
     "electron-builder": "^26.18.0",

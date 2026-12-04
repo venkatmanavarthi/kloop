@@ -4,8 +4,6 @@ node_modules/
 # Build output
 dist/
 dist-web/
-dist-mobile/
-src/mobile/index.html
 out/
 release/
 
