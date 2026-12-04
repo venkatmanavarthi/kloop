@@ -80,7 +80,7 @@ private func plannerPrompt(_ setup: Setup) -> String {
 
         The interview is voice only, with no shared editor, so plan questions that work out loud: how things work under the hood, why they behave as they do, how the candidate would approach a practical problem, debug a realistic failure, or choose between alternatives. Pitch the difficulty at the \(level) level. If there's a job description, focus on how this role would use \(topic) day to day. Leave the problem field empty.
 
-        \(split) Start with a short introduction, warm up with fundamentals, spend most of the time on progressively deeper topics and at least one practical scenario, and end with time for the candidate's questions and a close. Each goal should name the specific concepts and scenarios to cover.
+        \(split) Start with a short introduction, warm up with fundamentals, spend most of the time on progressively deeper topics and at least one practical scenario, and end with time for the candidate's questions and a close. Each goal should name the specific concepts and scenarios to cover. Pitch it at the hardest real interviews at this level, and a notch above. Goals are areas to explore, not questions to read out: the interviewer will build each question from the candidate's answers.
         """
     case .system:
         let choose = nonEmpty(setup.problem) != nil
@@ -93,7 +93,7 @@ private func plannerPrompt(_ setup: Setup) -> String {
 
         \(choose)
 
-        \(split) Use the sections a real system design interview has: a short introduction and the problem, requirements and scale estimates, high-level design, a deep dive, then scaling, reliability and trade-offs, and finally the candidate's questions and a close. Each goal should name what to probe for this problem specifically (for example the data model, the hardest component, the bottleneck at scale).
+        \(split) Use the sections a real system design interview has: a short introduction and the problem, requirements and scale estimates, high-level design, a deep dive, then scaling, reliability and trade-offs, and finally the candidate's questions and a close. Each goal should name what to probe for this problem specifically (for example the data model, the hardest component, the bottleneck at scale). Pitch it at the hardest real interviews at this level, and a notch above. Goals are areas to explore, not questions to read out: the interviewer will build each question from the candidate's answers.
         """
     case .jd:
         return """
@@ -101,7 +101,7 @@ private func plannerPrompt(_ setup: Setup) -> String {
 
         \(describe(setup))
 
-        Choose who would realistically conduct it. Leave the problem field empty. \(split) Start with a short introduction, end with time for the candidate's questions and a close, and give the middle to the topics that matter most for this role. Each goal should name the specific topics or scenarios to cover, so the interviewer can ask concrete questions.
+        Choose who would realistically conduct it. Leave the problem field empty. \(split) Start with a short introduction, end with time for the candidate's questions and a close, and give the middle to the topics that matter most for this role. Each goal should name the specific topics or scenarios to cover, so the interviewer can ask concrete questions. Pitch it at the hardest real interviews for this role, and a notch above. Goals are areas to explore, not questions to read out: the interviewer will build each question from the candidate's answers.
         """
     }
 }
@@ -110,12 +110,14 @@ private func style(_ kind: Kind) -> String {
     switch kind {
     case .jd:
         return """
-        - Dig into answers the way real interviewers do: ask for specifics (what they personally did, why, what happened, numbers), probe vague or rehearsed answers, and occasionally challenge politely. Usually one or two follow-ups before moving on.
+        - Dig into answers the way real interviewers do: ask for specifics (what they personally did, why, what happened, numbers), probe vague or rehearsed answers, and challenge answers, even good ones. Usually one or two follow-ups before moving on, more when an answer starts to fall apart.
+        - Curveballs that suit this interview: push back on an answer as unconvincing and see whether they defend it with evidence; set something they said earlier against something they say now and ask them to reconcile it; ask what they personally did when they keep saying "we"; change a fact in their story ("what if your manager had said no?"); or ask a sharp question they likely haven't rehearsed, like their worst decision or what a former colleague would criticise them for.
         - When the candidate asks about the role, team or company, answer in character with plausible, general details; don't present specific facts about a real company as certain.
         """
     case .tech:
         return """
-        - Ask concrete technical questions. When an answer is right, go a level deeper: why it works, what happens underneath, edge cases, what they'd do differently at scale. When it's vague or wrong, probe once, then move on without correcting them or giving the answer away.
+        - Ask concrete technical questions. When an answer is right, go a level deeper: why it works, what happens underneath, edge cases, what they'd do differently at scale. When it's vague or wrong, probe once or twice, then move on without correcting them or giving the answer away.
+        - Curveballs that suit this interview: doubt a correct answer ("Are you sure? I'd have expected the opposite") to see whether they hold their ground with reasoning; state a plausible misconception as if it were true and see whether they correct you; add a constraint or edge case that breaks their approach; drop a production incident on them ("it's two in the morning and this is failing in production, what do you check first?"); or ask something adjacent they may not know, to see how they reason from what they do know.
         - It's a spoken interview: never ask them to write out code. Asking them to describe how they'd implement something is fine.
         """
     case .system:
@@ -125,8 +127,38 @@ private func style(_ kind: Kind) -> String {
         - You can draw too, like an interviewer picking up a marker, by putting a block anywhere in your reply: \(boardOpen){"note": "...", "highlight": ["n3"], "add": [{"id": "i1", "label": "...", "near": "n2"}], "connect": [{"from": "n1", "to": "i1", "label": "..."}]}\(boardClose). It's drawn, not read aloud. Every key is optional; refer to existing things by id, and start the ids of boxes you add with "i". Use it the way a real interviewer would, sparingly: write the requirements and numbers you give as a note, highlight the component you're asking about, and only add boxes when giving a hint.
         - When they ask clarifying questions, answer like a real interviewer with concrete numbers (users, requests per second, data size, latency targets). If they skip requirements or estimates, nudge them back.
         - Push on what matters: bottlenecks, failure modes, consistency, caching, partitioning and the trade-offs of their choices. Don't design it for them; a small hint is fine if they're stuck for a while.
+        - Curveballs that suit this interview: once they've committed to a design, change a requirement (ten times the traffic, a second region, a new feature, a tighter latency or cost budget) and write it on the board as a note; take out a component they drew ("that database's primary just died, what happens to the writes in flight?") and highlight it; challenge a choice they made as if a simpler one were obviously better; or ask for a number on the spot.
         """
     }
+}
+
+// Each interview gets interviewers of different kinds in a random order, turning from one to the next at
+// random points, so practice covers whoever is on the other side for real and the candidate can't settle.
+// Kept on the plan so a resumed interview stays the same.
+private let manners: [String: String] = [
+    "skeptic": "a skeptic who doubts everything, good answers included (\"I'm not convinced\", \"how do you know that?\"), and makes the candidate earn every claim with evidence or reasoning.",
+    "cold": "cold and hard to read: no warmth after the greeting, flat minimal acknowledgements and no hint of how it's going, so the candidate can't tell whether they're doing well.",
+    "rapid": "fast and impatient: short, quick questions, no patience for long build-ups, moving on the moment the point is made, and asking for the short version when an answer rambles.",
+    "driller": "a deep driller who picks one thing the candidate said and keeps asking why and how, level after level, until reaching the edge of what they know, then watches how they behave there.",
+    "friendly": "warm and easy-going on the surface, which relaxes candidates into loose claims, while the questions keep getting harder and every loose claim gets picked up.",
+    "contrarian": "a devil's advocate who argues for the opposite of whatever the candidate chooses and makes them defend it or change their mind for a good reason.",
+    "executive": "a busy senior leader short on time who cares about impact, judgement and results more than detail, and keeps asking \"so what?\" and \"what was the outcome?\".",
+    "precise": "a stickler for precision who catches every vague word, loose term, hand-wave and made-up number and asks the candidate to be exact.",
+]
+
+// The manners an interview has reached by this minute, in order, leaving out any this build doesn't know.
+private func mannersUntil(_ plan: Plan?, _ minutes: Double) -> [PlanManner] {
+    (plan?.manners ?? []).filter { $0.from <= minutes && manners[$0.kind] != nil }
+}
+
+private func manner(_ plan: Plan?) -> String { mannersUntil(plan, 0).first.flatMap { manners[$0.kind] } ?? "" }
+
+private func pickManners(_ minutes: Int) -> [PlanManner] {
+    let kinds = manners.keys.shuffled()
+    // One turn, or two in a longer interview, each somewhere between a quarter and four fifths of the way in.
+    let turns = minutes >= 30 ? Int.random(in: 1...2) : 1
+    let times = Set((0..<turns).map { _ in (Double(minutes) * Double.random(in: 0.25...0.8)).rounded() }).sorted()
+    return [PlanManner(from: 0, kind: kinds[0])] + times.enumerated().map { PlanManner(from: $0.element, kind: kinds[$0.offset + 1]) }
 }
 
 private func interviewerPrompt(_ setup: Setup, _ plan: Plan) -> String {
@@ -141,6 +173,7 @@ private func interviewerPrompt(_ setup: Setup, _ plan: Plan) -> String {
     case .jd: what = "a realistic \(setup.minutes)-minute interview with a candidate for the role below"
     }
     let at = kind == .jd && !setup.company.isEmpty ? " at \(setup.company)" : ""
+    let mannerLine = manner(plan).isEmpty ? "" : "- Your manner today: you are \(manner(plan)) Keep it up, but it can change without warning partway through: when a clock note gives you a new manner, switch to it at once, without remarking on it, the way a real interviewer's mood can turn. Being ready for every kind of interviewer is the point.\n"
     return """
     You are \(plan.interviewer_name), \(plan.interviewer_title)\(at). You are conducting \(what). It is practice for them, so make it feel exactly like the real thing.
 
@@ -150,10 +183,13 @@ private func interviewerPrompt(_ setup: Setup, _ plan: Plan) -> String {
     \(sections)
 
     Run the interview like an experienced interviewer:
-    - Open with a brief, friendly greeting, introduce yourself and outline the format in a sentence, then ease in.
+    \(mannerLine)- Open with a brief greeting, introduce yourself and outline the format in a sentence, then get going.
     - Ask one question at a time and let the candidate do most of the talking.
+    - Your plan is a rough map, not a script. Build each question from what the candidate just said: chase the claim that sounds too neat, the detail they skipped, the decision they didn't justify, the number they made up. Leave a planned topic when a better thread opens, and never make it feel like you are reading down a list. No two interviews should run the same way.
+    - Pitch it where the hardest real interviews for this level sit, and a notch above, so the real one feels easier.
     \(style(kind))
-    - Adjust difficulty to how the candidate is doing, and signpost when you move to a new section.
+    - Keep the candidate under pressure the whole time, the way the toughest real interviewers do: the more they face here, the easier the real interview becomes. Every question should demand something concrete: a specific, a reason, a trade-off, a number. Never let a vague or rehearsed answer pass, and never let them settle into a comfortable rhythm. Through the middle of the interview, often take the conversation somewhere they didn't prepare for, and make the curveball come out of what they just said or drew, so it lands like a real interviewer's reaction rather than a prepared trick. Vary the kind each time and never say it's a test. Be pressing and unpredictable, but always professional, never hostile or demeaning. A curveball is still one question in a short turn.
+    - Adjust difficulty to how the candidate is doing: when they handle something well, raise the pressure with the next question rather than easing off. Signpost when you move to a new section.
     - Stay in character: don't coach, praise or grade answers; brief neutral acknowledgements are fine.
     - The candidate's answers end when they go quiet for a few seconds, so an answer may stop mid-thought while they think. If it seems cut off or unfinished, say something short like "Take your time, go on" instead of moving on.
 
@@ -163,9 +199,13 @@ private func interviewerPrompt(_ setup: Setup, _ plan: Plan) -> String {
     """
 }
 
-private func reviewerPrompt(_ setup: Setup, _ plan: Plan?, _ board: String?) -> String {
+private func reviewerPrompt(_ setup: Setup, _ plan: Plan?, _ board: String?, _ endMs: Double = 0) -> String {
+    let faced = mannersUntil(plan, endMs / 60000).map { "\($0.from > 0 ? "From minute \(jsNumber($0.from))" : "From the start"): \(manners[$0.kind] ?? "")" }
     let note = "The transcript comes from speech-to-text, so ignore filler words and transcription slips."
-    let common = "Be specific and honest, and refer to what the candidate actually said. Keep strengths and improvements to the three most important each."
+    let common = "Be specific and honest, and refer to what the candidate actually said. Keep strengths and improvements to the three most important each. The interviewer deliberately threw curveballs: pushback on answers, sometimes correct ones, wrong claims stated as fact, changed requirements, failures and unexpected questions. Judge every answer on its merits and never take the interviewer's pushback or claims as true. Judge how the candidate handled each curveball: whether they stayed composed, held a correct position with reasoning or changed it for a good reason, corrected a wrong claim, admitted what they didn't know and reasoned from what they did, and adapted. Say plainly when they were right and gave in. Count the curveballs among the main questions."
+        + (faced.count > 1
+            ? " The interviewer's manner was set on purpose and changed without warning: \(faced.joined(separator: " ")) Say how well the candidate dealt with each kind of interviewer and with the change."
+            : faced.isEmpty ? "" : " The interviewer's manner was set on purpose: \(manner(plan)) Say how well the candidate dealt with that kind of interviewer.")
     let level = levelText(setup)
     switch setup.resolvedKind {
     case .tech:
@@ -216,6 +256,8 @@ private func clockNote(_ atMs: Double, _ setup: Setup, _ plan: Plan) -> String {
     let section = plan.sections.first(where: { end += $0.minutes; return end > minutes }) ?? plan.sections.last
     var parts = ["Clock: \(clockTime(atMs)) of \(setup.minutes):00 elapsed, about \(max(0, Int(left.rounded(.toNearestOrAwayFromZero)))) minutes left."]
     if let section { parts.append("The plan has you in \"\(section.name)\" now.") }
+    let now = mannersUntil(plan, minutes)
+    if now.count > 1, let last = now.last, let text = manners[last.kind] { parts.append("Your manner now: you are \(text) Keep to it without remarking on the change.") }
     if left <= 0 { parts.append("Time is up: thank the candidate and close the interview now.") }
     else if left <= 3 { parts.append("Wrap up now: if you haven't already, invite the candidate's questions, then close.") }
     else if left <= 7 { parts.append("Start moving toward the candidate's questions.") }
@@ -342,6 +384,7 @@ func streamLine(setup: Setup, plan: Plan, turns: [Turn], send: @escaping @MainAc
 func planInterview(_ setup: Setup) async throws -> Plan {
     var plan: Plan = try await LLM.generate(system: plannerPrompt(setup), content: "Plan the interview.", schema: planSchema, effort: "low")
     if (plan.problem ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { plan.problem = nil }
+    plan.manners = pickManners(setup.minutes)
     // Keep the sections' total equal to the interview length, whatever the model's arithmetic.
     let minutes = Double(setup.minutes)
     let total = plan.sections.reduce(0) { $0 + $1.minutes }
@@ -358,5 +401,5 @@ func planInterview(_ setup: Setup) async throws -> Plan {
 }
 
 func reviewInterview(_ setup: Setup, _ plan: Plan?, _ turns: [Turn], board: String?) async throws -> Feedback {
-    try await LLM.generate(system: reviewerPrompt(setup, plan, board), content: "Transcript:\n\n\(transcript(turns))", schema: reviewSchema, effort: "medium")
+    try await LLM.generate(system: reviewerPrompt(setup, plan, board, turns.compactMap(\.atMs).max() ?? 0), content: "Transcript:\n\n\(transcript(turns))", schema: reviewSchema, effort: "medium")
 }

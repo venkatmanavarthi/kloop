@@ -32,6 +32,8 @@ export type Plan = {
   interviewer_title: string;
   // System design only: the problem as the interviewer poses it, kept so a resumed interview keeps it.
   problem?: string;
+  // The kinds of interviewer for this interview (keys of MANNERS in interviewer.ts) and the minute each takes over, picked at random.
+  manners?: { from: number; kind: string }[];
   sections: { name: string; minutes: number; goal: string }[];
 };
 

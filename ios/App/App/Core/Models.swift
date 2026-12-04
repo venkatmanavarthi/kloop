@@ -81,12 +81,20 @@ struct PlanSection: Codable, Equatable {
     var goal: String
 }
 
+// One kind of interviewer and the interview-clock minute it takes over.
+struct PlanManner: Codable, Equatable {
+    var from: Double
+    var kind: String
+}
+
 // Drafted once at the start, so the interview has a real structure and timing.
 struct Plan: Codable, Equatable {
     var interviewer_name: String
     var interviewer_title: String
     // System design only: the problem as the interviewer poses it, kept so a resumed interview keeps it.
     var problem: String?
+    // The kinds of interviewer for this interview (keys of `manners` in Interviewer.swift) and the minute each takes over, picked at random.
+    var manners: [PlanManner]?
     var sections: [PlanSection]
 }
 
