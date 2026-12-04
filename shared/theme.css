@@ -1,7 +1,7 @@
 /* Shared by the Electron app and the website. Keep in sync with shared/theme.ts. */
 
 :root {
-  /* Keep --bg in sync with BACKGROUND in src/main/index.ts. */
+  /* Keep --bg in sync with BACKGROUND in src/main/shared.ts. */
   --bg: #0a0a0a;
   --fg: #f5f5f5;
   --muted: #8a8a8a;

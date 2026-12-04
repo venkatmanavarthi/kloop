@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:"
+      content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; media-src 'self' blob:"
     />
     <title>KrackLoop</title>
     <link rel="stylesheet" href="./styles.css" />
@@ -81,28 +81,279 @@
       </main>
     </div>
 
-    <div class="app" id="app">
+    <div class="app" id="app" data-screen="home">
       <header class="topbar">
         <span class="topbar__name">KrackLoop</span>
+        <button class="link" data-action="settings" data-hide-on="settings interview">Settings</button>
       </header>
 
-      <main class="hero">
-        <h2>Ready when you are.</h2>
-        <p>Prepare for interviews, sharpen your resume and take the busywork out of applying, in any field.</p>
-        <ul class="areas">
-          <li>
-            <h3>Interview practice</h3>
-            <p>Questions that match the job you're applying for.</p>
-          </li>
-          <li>
-            <h3>Resume</h3>
-            <p>Tailor your resume to each role.</p>
-          </li>
-          <li>
-            <h3>Applications</h3>
-            <p>Automate the repetitive parts of applying.</p>
-          </li>
-        </ul>
+      <main class="screen" data-screen="home">
+        <div class="column column--home">
+          <h1 class="title">Practise an interview</h1>
+          <p class="lede">A spoken interview with an AI interviewer. Just talk. It listens, follows up, and gives honest feedback at the end.</p>
+          <div class="kinds">
+            <button class="kind" data-kind-pick="jd">
+              <svg class="kind__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 16h5" /></svg>
+              <span class="kind__name">Job description</span>
+              <span class="kind__text">Paste a posting and get the interview for that role.</span>
+            </button>
+            <button class="kind" data-kind-pick="tech">
+              <svg class="kind__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 7-5 5 5 5M15 7l5 5-5 5" /></svg>
+              <span class="kind__name">Technology</span>
+              <span class="kind__text">A deep technical round on one stack, language or tool.</span>
+            </button>
+            <button class="kind" data-kind-pick="system">
+              <svg class="kind__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="5" rx="1.5" /><rect x="14" y="4" width="7" height="5" rx="1.5" /><rect x="8.5" y="15" width="7" height="5" rx="1.5" /><path d="M10 6.5h4M6.5 9v3.5h5.5V15M17.5 9v3.5H12" /></svg>
+              <span class="kind__name">System design</span>
+              <span class="kind__text">Design a system out loud, from requirements to scale.</span>
+            </button>
+          </div>
+          <section class="recent" id="recent" hidden>
+            <div class="recent__head">
+              <h2 class="label">Recent</h2>
+              <button class="link" type="button" id="recent-more" hidden></button>
+            </div>
+            <ul class="list" id="recent-list"></ul>
+          </section>
+        </div>
+      </main>
+
+      <main class="screen" data-screen="setup">
+        <form class="column" id="setup" data-kind="jd" novalidate>
+          <button class="link back" type="button" data-action="home">Back</button>
+          <header class="heading">
+            <p class="label">New interview</p>
+            <h1 class="title" id="setup-title"></h1>
+          </header>
+
+          <label class="field" id="jd-field">
+            <span class="label">Job description <em id="jd-optional">optional</em></span>
+            <textarea class="input" name="jobDescription" rows="7" placeholder="Paste the posting here"></textarea>
+          </label>
+          <div class="field-row" data-for="jd">
+            <label class="field">
+              <span class="label">Role <em>optional</em></span>
+              <input class="input" name="role" placeholder="Taken from the posting if blank" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span class="label">Company <em>optional</em></span>
+              <input class="input" name="company" autocomplete="off" />
+            </label>
+          </div>
+
+          <label class="field" data-for="tech">
+            <span class="label">Technology</span>
+            <input class="input" name="topic" placeholder="e.g. React, Kubernetes, PostgreSQL, Go, AWS" autocomplete="off" />
+          </label>
+
+          <label class="field" data-for="system">
+            <span class="label">Problem <em>optional</em></span>
+            <input class="input" name="problem" placeholder="e.g. Design a URL shortener. Leave blank and the interviewer picks one" autocomplete="off" />
+          </label>
+
+          <fieldset class="field" data-for="jd">
+            <legend class="label">Focus</legend>
+            <div class="segmented">
+              <label><input type="radio" name="focus" value="mixed" checked /><span>Mixed</span></label>
+              <label><input type="radio" name="focus" value="behavioral" /><span>Behavioural</span></label>
+              <label><input type="radio" name="focus" value="technical" /><span>Role skills</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="field" data-for="tech system">
+            <legend class="label">Level</legend>
+            <div class="segmented">
+              <label><input type="radio" name="level" value="junior" /><span>Junior</span></label>
+              <label><input type="radio" name="level" value="mid" checked /><span>Mid</span></label>
+              <label><input type="radio" name="level" value="senior" /><span>Senior</span></label>
+              <label><input type="radio" name="level" value="staff" /><span>Staff+</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend class="label">Length</legend>
+            <div class="segmented">
+              <label><input type="radio" name="minutes" value="15" /><span>15 min</span></label>
+              <label><input type="radio" name="minutes" value="30" /><span>30 min</span></label>
+              <label><input type="radio" name="minutes" value="45" checked /><span>45 min</span></label>
+            </div>
+          </fieldset>
+
+          <p class="error" id="setup-error" hidden></p>
+          <div class="actions">
+            <button class="btn btn--primary btn--lg" type="submit">Start interview</button>
+            <span class="hint-text">You'll talk out loud, so find a quiet spot.</span>
+          </div>
+        </form>
+      </main>
+
+      <main class="screen" data-screen="interview">
+        <div class="board" id="board" hidden></div>
+        <p class="clock" id="clock" aria-label="Interview time"></p>
+        <div class="stage">
+          <div class="orb-wrap" aria-hidden="true"><div class="orb" id="orb" data-state="thinking"></div></div>
+          <p class="state" id="state" aria-live="polite"></p>
+          <p class="line" id="line"></p>
+          <p class="error" id="interview-error" hidden></p>
+          <form class="typed" id="typed" hidden>
+            <textarea class="input" name="answer" rows="3" placeholder="Type your answer, then press Enter"></textarea>
+          </form>
+        </div>
+        <div class="controls">
+          <button class="btn btn--primary" data-action="retry" hidden>Try again</button>
+          <button class="btn btn--end" data-action="end">End interview</button>
+        </div>
+      </main>
+
+      <main class="screen" data-screen="feedback">
+        <div class="column">
+          <button class="link back" type="button" data-action="home">Home</button>
+          <header class="verdict">
+            <p class="label" id="fb-meta"></p>
+            <h1 class="title" id="fb-verdict"></h1>
+            <ol class="meter" id="fb-meter" aria-hidden="true">
+              <li>Needs work</li>
+              <li>Getting there</li>
+              <li>Ready</li>
+              <li>Strong</li>
+            </ol>
+            <p class="lede" id="fb-summary"></p>
+          </header>
+          <div class="pair">
+            <section class="card card--good">
+              <h2 class="label">What went well</h2>
+              <ul class="bullets" id="fb-strengths"></ul>
+            </section>
+            <section class="card card--work">
+              <h2 class="label">What to work on</h2>
+              <ul class="bullets" id="fb-improvements"></ul>
+            </section>
+          </div>
+          <section class="fb-board" id="fb-board-section" hidden>
+            <h2 class="label">Your whiteboard</h2>
+            <div class="board board--static" id="fb-board"></div>
+          </section>
+          <section class="block" id="fb-answers-section">
+            <h2 class="label">Question by question</h2>
+            <ol class="answers" id="fb-answers"></ol>
+          </section>
+          <details class="transcript">
+            <summary class="label">Full transcript</summary>
+            <ol id="fb-transcript"></ol>
+          </details>
+          <div class="actions">
+            <button class="btn btn--primary" data-action="again">Practise this again</button>
+            <button class="btn btn--ghost" data-action="delete">Delete</button>
+          </div>
+        </div>
+      </main>
+
+      <main class="screen" data-screen="settings">
+        <form class="column" id="settings">
+          <button class="link back" type="button" data-action="home">Done</button>
+          <h1 class="title">Settings</h1>
+          <p class="lede">Pick who plays the interviewer and how it sounds. Keys are encrypted with your system keychain and only sent to their own provider.</p>
+
+          <section class="card settings-card">
+          <h2 class="label section">Interviewer</h2>
+          <div class="field-row">
+            <label class="field">
+              <span class="label">Model provider</span>
+              <select class="input" name="llm">
+                <option value="anthropic">Anthropic (Claude)</option>
+                <option value="openai">OpenAI</option>
+                <option value="gemini">Google Gemini</option>
+                <option value="openrouter">OpenRouter</option>
+                <option value="groq">Groq</option>
+                <option value="ollama">Ollama (local, free)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="label">Model <em>optional</em></span>
+              <input class="input" name="model" autocomplete="off" spellcheck="false" />
+            </label>
+          </div>
+          <label class="field" data-show-for="ollama">
+            <span class="label">Ollama URL <em>optional</em></span>
+            <input class="input" name="ollamaUrl" placeholder="http://localhost:11434/v1" autocomplete="off" spellcheck="false" />
+          </label>
+          </section>
+
+          <section class="card settings-card">
+          <h2 class="label section">Voice</h2>
+          <div class="field-row">
+            <label class="field">
+              <span class="label">Interviewer's voice</span>
+              <select class="input" name="tts">
+                <option value="openai">OpenAI</option>
+                <option value="elevenlabs">ElevenLabs</option>
+                <option value="cartesia">Cartesia</option>
+                <option value="deepgram">Deepgram</option>
+                <option value="groq">Groq</option>
+                <option value="system">System voice (free, offline)</option>
+              </select>
+            </label>
+            <label class="field" data-voice-field>
+              <span class="label">Voice <em>optional</em></span>
+              <input class="input" name="voice" autocomplete="off" spellcheck="false" />
+            </label>
+          </div>
+          <label class="field">
+            <span class="label">Transcribe your answers with</span>
+            <select class="input" name="stt">
+              <option value="openai">OpenAI</option>
+              <option value="deepgram">Deepgram</option>
+              <option value="elevenlabs">ElevenLabs</option>
+              <option value="cartesia">Cartesia</option>
+              <option value="groq">Groq</option>
+              <option value="typing">Don't, I'll type my answers</option>
+            </select>
+          </label>
+          </section>
+
+          <section class="card settings-card">
+          <h2 class="label section">API keys</h2>
+          <p class="hint-text">Keys marked "in use" are the ones your choices above need.</p>
+          <label class="field" data-provider="anthropic">
+            <span class="label">Anthropic <em data-key-status="anthropic"></em></span>
+            <input class="input" type="password" data-key="anthropic" placeholder="sk-ant-…" autocomplete="off" />
+          </label>
+          <label class="field" data-provider="openai">
+            <span class="label">OpenAI <em data-key-status="openai"></em></span>
+            <input class="input" type="password" data-key="openai" placeholder="sk-…" autocomplete="off" />
+          </label>
+          <label class="field" data-provider="gemini">
+            <span class="label">Google Gemini <em data-key-status="gemini"></em></span>
+            <input class="input" type="password" data-key="gemini" placeholder="From Google AI Studio" autocomplete="off" />
+          </label>
+          <label class="field" data-provider="openrouter">
+            <span class="label">OpenRouter <em data-key-status="openrouter"></em></span>
+            <input class="input" type="password" data-key="openrouter" placeholder="sk-or-…" autocomplete="off" />
+          </label>
+          <label class="field" data-provider="groq">
+            <span class="label">Groq <em data-key-status="groq"></em></span>
+            <input class="input" type="password" data-key="groq" placeholder="gsk_…" autocomplete="off" />
+          </label>
+          <label class="field" data-provider="deepgram">
+            <span class="label">Deepgram <em data-key-status="deepgram"></em></span>
+            <input class="input" type="password" data-key="deepgram" placeholder="Paste your Deepgram key" autocomplete="off" />
+          </label>
+          <label class="field" data-provider="elevenlabs">
+            <span class="label">ElevenLabs <em data-key-status="elevenlabs"></em></span>
+            <input class="input" type="password" data-key="elevenlabs" placeholder="sk_…" autocomplete="off" />
+          </label>
+          <label class="field" data-provider="cartesia">
+            <span class="label">Cartesia <em data-key-status="cartesia"></em></span>
+            <input class="input" type="password" data-key="cartesia" placeholder="sk_car_…" autocomplete="off" />
+          </label>
+          </section>
+
+          <p class="error" id="settings-error" hidden></p>
+          <div class="actions">
+            <button class="btn btn--primary" type="submit">Save</button>
+            <span class="saved" id="saved" hidden>Saved</span>
+          </div>
+        </form>
       </main>
     </div>
   </body>

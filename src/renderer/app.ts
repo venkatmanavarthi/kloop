@@ -2,6 +2,7 @@ import { startBlanket } from "../../shared/blanket";
 import { mountIntro } from "../../shared/intro";
 import { drawWordmark } from "../../shared/wordmark";
 import { startOnboarding } from "./onboarding";
+import { startPractice } from "./practice";
 
 const root = document.documentElement;
 
@@ -17,6 +18,7 @@ function allowSkip() {
 
 // First run shows onboarding in place of the app; the intro plays over whichever view is chosen.
 window.krackloop.onboarding.state().then((state) => {
+  startPractice();
   if (state.completed) {
     root.dataset.view = "app";
     allowSkip();
@@ -35,6 +37,7 @@ window.krackloop.onboarding.state().then((state) => {
     root.dataset.view = "app";
   });
 }).catch(() => {
+  startPractice();
   root.dataset.view = "app";
   allowSkip();
 });

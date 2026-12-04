@@ -1,5 +1,9 @@
-import { app, BrowserWindow, Menu, screen } from "electron";
+import { app, BrowserWindow, ipcMain, Menu, powerSaveBlocker, screen, systemPreferences } from "electron";
 import { closeHelper, registerOnboarding } from "./onboarding";
+import { registerInterviewer } from "./interviewer";
+import { registerSessions } from "./sessions";
+import { registerSettings } from "./settings";
+import { registerSpeech } from "./speech";
 import { BACKGROUND, distFile, iconFile, webPreferences } from "./shared";
 
 // A second launch should focus the existing window, not boot another app.
@@ -33,6 +37,8 @@ function createWindow() {
   win.on("closed", () => {
     win = null;
     closeHelper();
+    // Closing the window mid-interview never reaches the page's own "stop".
+    keepAwake(false);
   });
   win.loadFile(distFile("renderer", "index.html"));
 }
@@ -44,6 +50,27 @@ app.on("second-instance", () => {
 });
 
 registerOnboarding(() => win);
+registerSessions();
+registerSettings();
+registerSpeech();
+registerInterviewer();
+
+// A 45-minute interview shouldn't be interrupted by the display sleeping.
+let awake: number | null = null;
+function keepAwake(on: boolean) {
+  if (on && awake === null) awake = powerSaveBlocker.start("prevent-display-sleep");
+  if (!on && awake !== null) {
+    powerSaveBlocker.stop(awake);
+    awake = null;
+  }
+}
+ipcMain.handle("power:keep-awake", (_e, on: boolean) => keepAwake(on === true));
+
+// macOS asks once for the microphone; elsewhere access is granted by the OS settings.
+ipcMain.handle("mic:request", async () =>
+  process.platform === "darwin" ? systemPreferences.askForMediaAccess("microphone") : true,
+);
+
 app.whenReady().then(() => {
   // A packaged app gets assets/icon.icns from its bundle; unpackaged, the Dock would show Electron's.
   if (process.platform === "darwin" && !app.isPackaged) app.dock?.setIcon(iconFile("icon.png"));
