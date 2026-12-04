@@ -1,6 +1,8 @@
 # Builds the desktop app on demand: Actions → Build app → Run workflow.
-# Installers are attached to the run as artifacts. They are unsigned, so macOS and Windows will
-# warn on first open until code signing is set up.
+# Installers are attached to the run as artifacts. With "Publish a release" ticked (and all
+# platforms built), they're also published as the GitHub release for package.json's version,
+# which is where the website's download buttons point. They are unsigned, so macOS and Windows
+# will warn on first open until code signing is set up.
 name: Build app
 
 on:
@@ -15,6 +17,10 @@ on:
           - macos
           - windows
           - linux
+      release:
+        description: Publish a release for the website's download links (needs all platforms)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -80,3 +86,30 @@ jobs:
             release/*.deb
           if-no-files-found: error
           retention-days: 14
+
+  # Publishes the installers as the release for package.json's version (v0.1.0, say). Re-running
+  # for the same version replaces its files. Releases are what the website's download buttons use.
+  release:
+    needs: build
+    if: inputs.release && inputs.platform == 'all'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="v$(jq -r .version package.json)"
+          if gh release view "$version" > /dev/null 2>&1; then
+            gh release upload "$version" installers/* --clobber
+          else
+            gh release create "$version" installers/* --title "KrackLoop $version" --generate-notes --target "$GITHUB_SHA"
+          fi

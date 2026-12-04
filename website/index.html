@@ -8,20 +8,102 @@
       content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:"
     />
     <meta name="theme-color" content="#0a0a0a" />
-    <title>KrackLoop — coming soon</title>
+    <title>KrackLoop: free interview practice</title>
     <meta
       name="description"
-      content="KrackLoop is a free, open-source desktop app for macOS and Windows that helps you practise interviews, tailor your resume and take the busywork out of applying, in any field. Coming soon."
+      content="KrackLoop is a free, open-source desktop app for spoken mock interviews in any field, with honest feedback. Download for macOS, Windows or Linux."
     />
-    <link rel="stylesheet" href="./soon.css" />
-    <script type="module" src="./soon.ts"></script>
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./main.ts"></script>
   </head>
   <body>
-    <!-- Holding page while the full site (website/site.html) is in progress. -->
-    <main class="intro" id="intro">
-      <h1 class="sr-only">KrackLoop</h1>
-      <canvas class="dots" id="dots" aria-hidden="true"></canvas>
-      <p class="soon">Coming soon</p>
-    </main>
+    <canvas class="blanket" id="blanket" aria-hidden="true"></canvas>
+
+    <div class="page">
+      <header class="nav">
+        <a class="nav__home" href="#top" aria-label="KrackLoop home">
+          <canvas class="wordmark" id="wordmark" role="img" aria-label="KrackLoop"></canvas>
+        </a>
+        <nav class="nav__links" aria-label="Main">
+          <a href="#screenshots">Screenshots</a>
+          <a href="https://github.com/venkatmanavarthi/kloop">GitHub</a>
+        </nav>
+      </header>
+
+      <main id="top">
+        <section class="hero" aria-labelledby="hero-title">
+          <img class="hero__icon" src="./favicon.png" alt="" width="88" height="88" />
+          <p class="eyebrow">Free · Open source · macOS, Windows &amp; Linux</p>
+          <h1 id="hero-title">Practise the interview before it counts.</h1>
+          <p class="lede">
+            A spoken mock interview for the job you want, in any field. Just talk: it listens, follows up,
+            keeps to time, and gives you honest feedback at the end.
+          </p>
+
+          <!-- main.ts puts the visitor's own platform first and makes it the primary button. -->
+          <div class="downloads" id="downloads">
+            <a class="btn btn--primary" data-os="mac" href="https://github.com/venkatmanavarthi/kloop/releases/latest/download/KrackLoop-mac-arm64.dmg">
+              Download for macOS
+            </a>
+            <a class="btn btn--ghost" data-os="windows" href="https://github.com/venkatmanavarthi/kloop/releases/latest/download/KrackLoop-windows-setup.exe">
+              Download for Windows
+            </a>
+            <a class="btn btn--ghost" data-os="linux" href="https://github.com/venkatmanavarthi/kloop/releases/latest/download/KrackLoop-linux.AppImage">
+              Download for Linux
+            </a>
+          </div>
+          <p class="more">
+            <a href="https://github.com/venkatmanavarthi/kloop/releases/latest/download/KrackLoop-mac-x64.dmg">macOS (Intel)</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://github.com/venkatmanavarthi/kloop/releases/latest/download/KrackLoop-linux.deb">Linux (.deb)</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://github.com/venkatmanavarthi/kloop/releases">All releases</a>
+          </p>
+
+          <figure class="shot shot--hero">
+            <img src="./screenshots/interview.png" alt="A system design interview in KrackLoop: a whiteboard of the candidate's design beside the interviewer's spoken question." width="1440" height="868" />
+          </figure>
+        </section>
+
+        <section class="section" id="screenshots" aria-labelledby="shots-title">
+          <p class="eyebrow">A closer look</p>
+          <h2 id="shots-title">From setup to feedback.</h2>
+          <ul class="gallery">
+            <li>
+              <figure class="shot">
+                <img src="./screenshots/home.png" alt="The KrackLoop home screen with three kinds of interview and recent sessions." width="1440" height="868" loading="lazy" />
+                <figcaption><b>Pick an interview.</b> Paste a job posting, choose a technology, or design a system out loud.</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure class="shot">
+                <img src="./screenshots/setup.png" alt="Setting up a job interview from a pasted posting." width="1440" height="868" loading="lazy" />
+                <figcaption><b>Any field.</b> Nursing, sales, teaching or engineering: it plans the interview that role would really have.</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure class="shot">
+                <img src="./screenshots/feedback.png" alt="Interview feedback with a readiness verdict, strengths and things to work on." width="1440" height="868" loading="lazy" />
+                <figcaption><b>Honest feedback.</b> A readiness verdict, what went well, what to work on, and a stronger answer for each question.</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure class="shot">
+                <img src="./screenshots/settings.png" alt="Settings for choosing the interviewer's model, voice and API keys." width="1440" height="868" loading="lazy" />
+                <figcaption><b>Your choice of AI.</b> Claude, OpenAI, Gemini, Groq or a local model through Ollama, with keys kept in your system keychain.</figcaption>
+              </figure>
+            </li>
+          </ul>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <span>KrackLoop</span>
+        <span>MIT License</span>
+        <a href="https://github.com/venkatmanavarthi/kloop">GitHub</a>
+        <a href="https://github.com/venkatmanavarthi/kloop/issues">Report an issue</a>
+      </footer>
+    </div>
   </body>
 </html>

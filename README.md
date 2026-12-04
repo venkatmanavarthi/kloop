@@ -10,6 +10,11 @@
 </p>
 
 <p align="center">
+  <a href="https://venkatmanavarthi.github.io/kloop/"><strong>Download</strong></a> ·
+  <a href="https://github.com/venkatmanavarthi/kloop/releases">Releases</a>
+</p>
+
+<p align="center">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-f5f5f5?style=flat-square&labelColor=0a0a0a" /></a>
   <img alt="Platforms: macOS, Windows, Linux" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-f5f5f5?style=flat-square&labelColor=0a0a0a" />
   <a href="../../actions/workflows/build.yml"><img alt="Build app" src="https://img.shields.io/badge/build-run%20workflow-f5f5f5?style=flat-square&labelColor=0a0a0a&logo=githubactions&logoColor=f5f5f5" /></a>
@@ -20,6 +25,10 @@
 Whether you're a nurse, teacher, accountant, salesperson or software engineer, KrackLoop runs a
 realistic, spoken mock interview for the job you're going for. You just talk: it listens, asks
 follow-ups, keeps to time, and tells you what went well and what to work on.
+
+<p align="center">
+  <img src="website/screenshots/interview.png" alt="A system design interview in KrackLoop" width="820" />
+</p>
 
 ## Features
 
@@ -63,6 +72,8 @@ bun run dist
 
 Or let GitHub build them for macOS, Windows and Linux: open **Actions → Build app → Run
 workflow**, choose the platforms, and download the installers from the finished run's artifacts.
+Tick **Publish a release** to also publish them as the GitHub release for the version in
+`package.json`; the website's download buttons always point at the latest release.
 
 | Platform | Output |
 | --- | --- |
@@ -81,7 +92,14 @@ The builds aren't code-signed yet, so macOS and Windows will warn the first time
 | `bun run typecheck` | Type-check everything |
 | `bun run onboarding` | Replay first-run onboarding |
 | `bun run icon` | Regenerate the app icon in `assets/` |
+| `bun run screenshots` | Recapture the website's app screenshots |
 | `bun run web:dev` | Preview the website |
+
+## Website
+
+The download page in `website/` is published to GitHub Pages by the **Deploy website** workflow
+whenever it changes on `main`. Its screenshots come from the real app with sample data:
+run `bun run screenshots` after changing the UI.
 
 ## Contributing
 

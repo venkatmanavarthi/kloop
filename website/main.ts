@@ -1,19 +1,15 @@
 import { startBlanket } from "../shared/blanket";
-import { mountIntro } from "../shared/intro";
 import { drawWordmark } from "../shared/wordmark";
 
-const skip = mountIntro();
-// On the web, scrolling is the other obvious way to say "get on with it".
-addEventListener("wheel", skip, { once: true, passive: true });
-
-// Put the visitor's platform first as the primary download; everyone else sees macOS first.
-const downloads = document.getElementById("downloads");
-const windows = downloads?.querySelector<HTMLElement>('[data-os="windows"]');
-const mac = downloads?.querySelector<HTMLElement>('[data-os="mac"]');
-if (windows && mac && /Windows/.test(navigator.userAgent)) {
-  downloads!.prepend(windows);
-  windows.classList.replace("btn--ghost", "btn--primary");
-  mac.classList.replace("btn--primary", "btn--ghost");
+// Put the visitor's platform first as the primary download; anyone we can't tell gets macOS first.
+const downloads = document.getElementById("downloads")!;
+const agent = navigator.userAgent;
+const os = /Windows/.test(agent) ? "windows" : /Linux|X11/.test(agent) && !/Android/.test(agent) ? "linux" : "mac";
+for (const button of downloads.querySelectorAll<HTMLElement>("[data-os]")) {
+  const mine = button.dataset.os === os;
+  button.classList.toggle("btn--primary", mine);
+  button.classList.toggle("btn--ghost", !mine);
+  if (mine) downloads.prepend(button);
 }
 
 const wordmark = document.getElementById("wordmark") as HTMLCanvasElement | null;
