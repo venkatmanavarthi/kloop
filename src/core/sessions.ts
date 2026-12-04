@@ -1,7 +1,5 @@
-import { app, ipcMain } from "electron";
-import { readFile, rename, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import type { Board } from "./board";
+import { platform } from "./platform";
 
 export type Focus = "mixed" | "behavioral" | "technical";
 // jd: an interview for a specific posting. tech: a deep technical interview on one technology.
@@ -62,11 +60,11 @@ export type Session = {
 };
 
 const KEEP = 200;
-const file = () => join(app.getPath("userData"), "sessions.json");
+const FILE = "sessions.json";
 
 async function load(): Promise<Session[]> {
   try {
-    const saved = JSON.parse(await readFile(file(), "utf8"));
+    const saved = JSON.parse((await platform().read(FILE)) ?? "[]");
     return Array.isArray(saved) ? saved : [];
   } catch {
     return [];
@@ -74,28 +72,21 @@ async function load(): Promise<Session[]> {
 }
 
 // Every change reads, edits and writes the history as one queued step, so two changes (a debounced
-// whiteboard save and a delete, say) can never interleave and undo each other. Writes go to a temp
-// file first, so a crash never leaves a truncated history.
+// whiteboard save and a delete, say) can never interleave and undo each other. The platform writes
+// each file in one step, so a crash never leaves a truncated history.
 let queue: Promise<unknown> = Promise.resolve();
 function update(change: (sessions: Session[]) => Session[]): Promise<void> {
-  const next = queue.then(async () => {
-    const sessions = change(await load());
-    await writeFile(`${file()}.tmp`, JSON.stringify(sessions));
-    await rename(`${file()}.tmp`, file());
-  });
+  const next = queue.then(async () => platform().write(FILE, JSON.stringify(change(await load()))));
   // One failed write shouldn't fail every write after it.
   queue = next.catch(() => {});
   return next;
 }
 
-export function registerSessions() {
-  ipcMain.handle("sessions:list", () => queue.then(load));
+export const listSessions = () => queue.then(load);
 
-  ipcMain.handle("sessions:save", (_e, session: Session) =>
-    update((sessions) =>
-      [session, ...sessions.filter((s) => s.id !== session.id)].sort((a, b) => b.startedAt - a.startedAt).slice(0, KEEP),
-    ),
+export const saveSession = (session: Session) =>
+  update((sessions) =>
+    [session, ...sessions.filter((s) => s.id !== session.id)].sort((a, b) => b.startedAt - a.startedAt).slice(0, KEEP),
   );
 
-  ipcMain.handle("sessions:remove", (_e, id: string) => update((sessions) => sessions.filter((s) => s.id !== id)));
-}
+export const removeSession = (id: string) => update((sessions) => sessions.filter((s) => s.id !== id));

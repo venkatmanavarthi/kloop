@@ -78,6 +78,74 @@
           </div>
           <p class="hint" data-hint></p>
         </section>
+
+        <!-- First run on iPhone and iPad (src/renderer/setup.ts). The desktop app doesn't show these. -->
+        <section class="step" data-step="welcome" aria-labelledby="welcome-title">
+          <p class="eyebrow">Welcome</p>
+          <h2 id="welcome-title">Practise interviews out loud</h2>
+          <p class="lede">
+            An AI interviewer asks the questions, listens to your answers and tells you honestly what
+            to work on. Three quick choices and you're ready.
+          </p>
+          <div class="actions">
+            <button class="btn btn--primary" data-action="next">Get started</button>
+          </div>
+        </section>
+
+        <section class="step" data-step="interviewer" aria-labelledby="interviewer-title">
+          <p class="eyebrow">Interviewer</p>
+          <h2 id="interviewer-title">Who plays the interviewer?</h2>
+          <p class="lede">You use your own API key, so you only pay the provider for what you use.</p>
+          <div class="choices" role="radiogroup" aria-labelledby="interviewer-title" data-choices></div>
+          <div class="actions">
+            <button class="btn btn--primary" data-action="next">Continue</button>
+          </div>
+        </section>
+
+        <section class="step" data-step="key" aria-labelledby="key-title">
+          <p class="eyebrow">API key</p>
+          <h2 id="key-title" data-title></h2>
+          <p class="lede" data-lede></p>
+          <label class="setup-field">
+            <span class="label" data-label></span>
+            <input class="input" data-input autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+          </label>
+          <p class="hint" data-hint></p>
+          <p class="error" data-error hidden></p>
+          <div class="actions">
+            <button class="btn btn--primary" data-action="save">Save and continue</button>
+            <button class="btn btn--ghost" data-action="skip">Skip for now</button>
+          </div>
+        </section>
+
+        <section class="step" data-step="voice" aria-labelledby="voice-title">
+          <p class="eyebrow">Voice</p>
+          <h2 id="voice-title">How should it sound?</h2>
+          <p class="lede">The interviewer speaks its questions and your spoken answers are transcribed. Or keep it free and type.</p>
+          <div class="choices" role="radiogroup" aria-labelledby="voice-title" data-choices></div>
+          <label class="setup-field" data-key-field hidden>
+            <span class="label" data-label></span>
+            <input class="input" type="password" data-input autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+          </label>
+          <p class="hint" data-hint hidden></p>
+          <p class="error" data-error hidden></p>
+          <div class="actions">
+            <button class="btn btn--primary" data-action="save">Continue</button>
+          </div>
+        </section>
+
+        <section class="step" data-step="mic" aria-labelledby="mic-title">
+          <p class="eyebrow">Microphone</p>
+          <h2 id="mic-title" data-title>Let KrackLoop hear your answers</h2>
+          <p class="lede" data-lede>It only listens while an interview is running, and your audio goes only to the transcription provider you picked.</p>
+          <p class="status" data-status data-state="off">Not allowed yet</p>
+          <div class="actions">
+            <button class="btn btn--primary" data-action="mic">Allow microphone</button>
+            <button class="btn btn--primary" data-action="finish" hidden>Start practising</button>
+            <button class="btn btn--ghost" data-action="finish-skip">Skip for now</button>
+          </div>
+          <p class="hint" data-hint hidden></p>
+        </section>
       </main>
     </div>
 

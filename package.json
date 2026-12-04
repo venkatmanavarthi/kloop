@@ -16,12 +16,17 @@
     "onboarding": "bun run build && bun scripts/onboarding.ts",
     "icon": "bun scripts/icon.ts",
     "screenshots": "bun scripts/screenshots.ts",
+    "mobile:build": "bun scripts/build-mobile.ts && cap sync ios",
+    "ios": "bun run mobile:build && cap open ios",
     "web:dev": "bun website/index.html",
     "web:build": "bun scripts/build-web.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
+    "@capacitor/cli": "9",
+    "@capacitor/core": "9",
+    "@capacitor/ios": "9",
     "@types/bun": "^1.4.4",
     "electron": "^45.0.0",
     "electron-builder": "^26.18.0",
@@ -44,8 +49,14 @@
       "artifactName": "KrackLoop-mac-${arch}.${ext}",
       "icon": "assets/icon.icns",
       "target": [
-        { "target": "dmg", "arch": ["arm64", "x64"] },
-        { "target": "zip", "arch": ["arm64", "x64"] }
+        {
+          "target": "dmg",
+          "arch": ["arm64", "x64"]
+        },
+        {
+          "target": "zip",
+          "arch": ["arm64", "x64"]
+        }
       ],
       "extendInfo": {
         "NSMicrophoneUsageDescription": "KrackLoop listens to your answers during a practice interview."
@@ -54,7 +65,10 @@
     "win": {
       "icon": "assets/icon.ico",
       "artifactName": "KrackLoop-windows-setup.${ext}",
-      "target": [{ "target": "nsis", "arch": ["x64"] }]
+      "target": [{
+        "target": "nsis",
+        "arch": ["x64"]
+      }]
     },
     "nsis": {
       "oneClick": false,

@@ -1,4 +1,3 @@
-import { ipcMain, type WebContents } from "electron";
 import { z } from "zod";
 import { describeBoard, type BoardOps } from "./board";
 import { generate, stream, type Message } from "./models";
@@ -251,8 +250,8 @@ function takeBlocks(raw: string, onBlock: (json: string) => void): { speak: stri
 
 const running = new Map<string, { abort(): void }>();
 
-async function streamLine(sender: WebContents, id: string, setup: Setup, plan: Plan, turns: Turn[]) {
-  const send = (event: LineEvent) => !sender.isDestroyed() && sender.send("interview:event", event);
+/** Streams the interviewer's next line: each sentence as soon as it's written, then the end. */
+export async function streamLine(id: string, setup: Setup, plan: Plan, turns: Turn[], send: (event: LineEvent) => void) {
   let buffer = "";
   let pending = "";
   let spoken = "";
@@ -310,27 +309,19 @@ async function streamLine(sender: WebContents, id: string, setup: Setup, plan: P
   }
 }
 
-export function registerInterviewer() {
-  ipcMain.handle("interview:plan", async (_e, setup: Setup): Promise<Plan> => {
-    const plan = await generate<Plan>(PLANNER(setup), "Plan the interview.", PlanSchema, "low");
-    if (!plan.problem?.trim()) delete plan.problem;
-    // Keep the sections' total equal to the interview length, whatever the model's arithmetic.
-    const total = plan.sections.reduce((sum, s) => sum + s.minutes, 0) || 1;
-    for (const s of plan.sections) s.minutes = Math.max(1, Math.round((s.minutes * setup.minutes) / total));
-    // Rounding can leave it a minute or two off: settle the difference on the longest section.
-    const longest = plan.sections.reduce<Plan["sections"][number] | undefined>((a, s) => (!a || s.minutes > a.minutes ? s : a), undefined);
-    if (longest) longest.minutes = Math.max(1, longest.minutes + setup.minutes - plan.sections.reduce((sum, s) => sum + s.minutes, 0));
-    return plan;
-  });
+export const cancelLine = (id: string) => running.get(id)?.abort();
 
-  // Fire and forget: sentences and the end arrive as "interview:event" messages.
-  ipcMain.handle("interview:next", (event, id: string, setup: Setup, plan: Plan, turns: Turn[]) => {
-    streamLine(event.sender, id, setup, plan, turns);
-  });
-
-  ipcMain.handle("interview:cancel", (_e, id: string) => running.get(id)?.abort());
-
-  ipcMain.handle("interview:review", (_e, setup: Setup, plan: Plan | null, turns: Turn[], board?: string): Promise<Feedback> =>
-    generate<Feedback>(REVIEWER(setup, plan, board), `Transcript:\n\n${transcript(turns)}`, Review, "medium"),
-  );
+export async function planInterview(setup: Setup): Promise<Plan> {
+  const plan = await generate<Plan>(PLANNER(setup), "Plan the interview.", PlanSchema, "low");
+  if (!plan.problem?.trim()) delete plan.problem;
+  // Keep the sections' total equal to the interview length, whatever the model's arithmetic.
+  const total = plan.sections.reduce((sum, s) => sum + s.minutes, 0) || 1;
+  for (const s of plan.sections) s.minutes = Math.max(1, Math.round((s.minutes * setup.minutes) / total));
+  // Rounding can leave it a minute or two off: settle the difference on the longest section.
+  const longest = plan.sections.reduce<Plan["sections"][number] | undefined>((a, s) => (!a || s.minutes > a.minutes ? s : a), undefined);
+  if (longest) longest.minutes = Math.max(1, longest.minutes + setup.minutes - plan.sections.reduce((sum, s) => sum + s.minutes, 0));
+  return plan;
 }
+
+export const reviewInterview = (setup: Setup, plan: Plan | null, turns: Turn[], board?: string): Promise<Feedback> =>
+  generate<Feedback>(REVIEWER(setup, plan, board), `Transcript:\n\n${transcript(turns)}`, Review, "medium");

@@ -1,4 +1,4 @@
-import type { Author, Board, BoardEdge, BoardNode, BoardOps } from "../main/board";
+import type { Author, Board, BoardEdge, BoardNode, BoardOps } from "../core/board";
 
 // The system design whiteboard: an SVG the candidate draws boxes, arrows and notes on, which the
 // interviewer can draw on too (apply). Drag empty space to pan.

@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { fetch } from "./platform";
 import { MODEL_PRESETS, type ModelPreset } from "./providers";
 import { getKey, loadSettings, type LlmProvider } from "./settings";
 
@@ -78,9 +79,12 @@ function explain(error: unknown, m: Model): Error {
 // ───────────────────────── Anthropic ─────────────────────────
 
 async function anthropicClient() {
-  // A key saved in Settings wins; otherwise the SDK resolves ANTHROPIC_API_KEY or an `ant auth login` profile.
+  // A key saved in Settings wins; otherwise the SDK resolves ANTHROPIC_API_KEY or an `ant auth login`
+  // profile (desktop only). The mobile app calls Anthropic from its web view, hence the browser flag;
+  // the key is the user's own and only ever goes to Anthropic.
   const apiKey = await getKey("anthropic");
-  return apiKey ? new Anthropic({ apiKey }) : new Anthropic();
+  const options = { fetch, dangerouslyAllowBrowser: true };
+  return apiKey ? new Anthropic({ apiKey, ...options }) : new Anthropic(options);
 }
 
 // Streamed, since a 45-minute review can be long.

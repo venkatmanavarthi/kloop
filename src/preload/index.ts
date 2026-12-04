@@ -1,12 +1,12 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { Feedback, Plan, Session, Setup, Turn } from "../main/sessions";
-import type { LineEvent } from "../main/interviewer";
-import type { KeyName, Settings, SettingsView } from "../main/settings";
+import type { Feedback, Plan, Session, Setup, Turn } from "../core/sessions";
+import type { LineEvent } from "../core/interviewer";
+import type { KeyName, Settings, SettingsView } from "../core/settings";
 
-export type { Feedback, Focus, Kind, Level, Plan, Session, Setup, Turn, Verdict } from "../main/sessions";
-export type { LineEvent } from "../main/interviewer";
-export type { Board, BoardEdge, BoardNode, BoardOps } from "../main/board";
-export type { KeyName, LlmProvider, SettingsView, SttProvider, TtsProvider } from "../main/settings";
+export type { Feedback, Focus, Kind, Level, Plan, Session, Setup, Turn, Verdict } from "../core/sessions";
+export type { LineEvent } from "../core/interviewer";
+export type { Board, BoardEdge, BoardNode, BoardOps } from "../core/board";
+export type { KeyName, LlmProvider, SettingsView, SttProvider, TtsProvider } from "../core/settings";
 
 export type ScreenStatus = "not-determined" | "granted" | "denied" | "restricted" | "unknown";
 export type OnboardingState = { platform: string; completed: boolean; step: string | null };
@@ -25,7 +25,9 @@ const api = {
   notifications: {
     test: (): Promise<boolean> => ipcRenderer.invoke("notifications:test"),
     openSettings: (): Promise<void> => ipcRenderer.invoke("notifications:open-settings"),
-    onClick: (callback: () => void) => ipcRenderer.on("notifications:clicked", () => callback()),
+    onClick: (callback: () => void) => {
+      ipcRenderer.on("notifications:clicked", () => callback());
+    },
   },
   // Used by the floating drag panel (drag.html).
   helper: {
@@ -67,7 +69,7 @@ const api = {
   keepAwake: (on: boolean): Promise<void> => ipcRenderer.invoke("power:keep-awake", on),
   speech: {
     requestMic: (): Promise<boolean> => ipcRenderer.invoke("mic:request"),
-    transcribe: (audio: Uint8Array, mime: string): Promise<string> => ipcRenderer.invoke("speech:transcribe", audio, mime),
+    transcribe: (audio: Uint8Array<ArrayBuffer>, mime: string): Promise<string> => ipcRenderer.invoke("speech:transcribe", audio, mime),
     speak: (text: string): Promise<{ data: Uint8Array<ArrayBuffer>; mime: string } | null> => ipcRenderer.invoke("speech:speak", text),
   },
   relaunch: (): Promise<void> => ipcRenderer.invoke("app:relaunch"),

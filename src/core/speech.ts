@@ -1,9 +1,9 @@
-import { ipcMain } from "electron";
+import { fetch } from "./platform";
 import { DEFAULT_VOICES, KEY_NAMES } from "./providers";
 import { getKey, loadSettings, type KeyName, type SttProvider, type TtsProvider } from "./settings";
 
 // Speech-to-text and text-to-speech, each with interchangeable providers.
-// Calls run in the main process so API keys never reach the page.
+// On desktop these run in the main process, so API keys never reach the page.
 // Model and voice names live here so a provider can be retuned in one place.
 
 type Audio = { data: Uint8Array<ArrayBuffer>; mime: string };
@@ -181,16 +181,14 @@ const speakers: Record<Exclude<TtsProvider, "system">, (text: string, voice: str
   },
 };
 
-export function registerSpeech() {
-  ipcMain.handle("speech:transcribe", async (_e, data: Uint8Array<ArrayBuffer>, mime: string) => {
-    const { stt } = await loadSettings();
-    if (stt === "typing") throw new Error("Speech-to-text is off. Type your answer instead.");
-    return (await transcribers[stt]({ data, mime })).trim();
-  });
+export async function transcribe(data: Uint8Array<ArrayBuffer>, mime: string): Promise<string> {
+  const { stt } = await loadSettings();
+  if (stt === "typing") throw new Error("Speech-to-text is off. Type your answer instead.");
+  return (await transcribers[stt]({ data, mime })).trim();
+}
 
-  // Returns null for the system voice: the page speaks with speechSynthesis itself.
-  ipcMain.handle("speech:speak", async (_e, text: string): Promise<Audio | null> => {
-    const { tts, voices } = await loadSettings();
-    return tts === "system" ? null : speakers[tts](text, voices[tts] || DEFAULT_VOICES[tts]);
-  });
+// Returns null for the system voice: the page speaks with speechSynthesis itself.
+export async function speak(text: string): Promise<Audio | null> {
+  const { tts, voices } = await loadSettings();
+  return tts === "system" ? null : speakers[tts](text, voices[tts] || DEFAULT_VOICES[tts]);
 }

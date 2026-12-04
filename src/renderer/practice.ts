@@ -1,5 +1,5 @@
-import { describeBoard } from "../main/board";
-import { DEFAULT_VOICES, KEY_NAMES, MODEL_PRESETS } from "../main/providers";
+import { describeBoard } from "../core/board";
+import { DEFAULT_VOICES, KEY_NAMES, MODEL_PRESETS } from "../core/providers";
 import { createBoard } from "./board";
 import type { Feedback, Kind, KeyName, LlmProvider, Plan, Session, SettingsView, Setup, TtsProvider, Turn } from "../preload";
 
@@ -499,14 +499,18 @@ function addChunk(blob: Blob) {
   chunks.push({ blob, text });
 }
 
+// Chromium (the desktop app) records WebM/Opus; Safari's web view on iPhone and iPad records MP4/AAC.
+const RECORDING = ["audio/webm;codecs=opus", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported(type)) ?? "";
+const recordingType = () => RECORDING.split(";")[0] || "audio/mp4";
+
 // One MediaRecorder per chunk, so each chunk is a complete file the provider can decode.
 function record(current: number): Take {
-  const recorder = new MediaRecorder(stream!, { mimeType: "audio/webm;codecs=opus" });
+  const recorder = new MediaRecorder(stream!, RECORDING ? { mimeType: RECORDING } : undefined);
   const parts: Blob[] = [];
   let keep = false;
   const stopped = new Promise<void>((resolve) => {
     recorder.onstop = () => {
-      if (keep && current === run) addChunk(new Blob(parts, { type: "audio/webm" }));
+      if (keep && current === run) addChunk(new Blob(parts, { type: recorder.mimeType.split(";")[0] || recordingType() }));
       resolve();
     };
   });
@@ -534,7 +538,7 @@ async function listen(note?: string) {
   }
   try {
     if (!(await api.speech.requestMic()))
-      throw new Error("KrackLoop needs microphone access. Allow it in System Settings, or choose typing in Settings.");
+      throw new Error("KrackLoop needs microphone access. Allow it in your device's Settings, or choose typing in Settings.");
     stream ??= await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     if (current !== run || phase !== "listening") return;
     chunks = [];

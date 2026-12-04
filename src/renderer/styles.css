@@ -246,6 +246,82 @@ html:not([data-view="app"]) .app {
   line-height: 1.5;
 }
 
+/* First-run setup on iPhone and iPad: a list of cards to pick from, and a key field. */
+.choices {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin-top: 22px;
+  text-align: left;
+}
+
+.choice {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 13px 16px 13px 44px;
+  position: relative;
+  border: 1px solid #ffffff1a;
+  border-radius: 14px;
+  background: #ffffff06;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+/* The radio dot. */
+.choice::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border: 1.5px solid #ffffff4d;
+  border-radius: 50%;
+  transition: border 0.2s, background 0.2s;
+}
+
+.choice[aria-checked="true"] {
+  border-color: #ffffff66;
+  background: #ffffff0f;
+}
+
+.choice[aria-checked="true"]::before {
+  border: 5px solid var(--fg);
+  background: var(--bg);
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+
+.choice__name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.choice__text {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.setup-field {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin-top: 22px;
+  text-align: left;
+}
+
+.onboarding .error {
+  margin-top: 14px;
+}
+
 /* A miniature Screen & System Audio Recording list: an app tile drops into the empty slot and gets switched on. */
 .mock {
   width: 300px;
@@ -639,6 +715,13 @@ html:not([data-view="app"]) .app {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
+}
+
+/* Phones: one field per row, so a provider name isn't cut off. */
+@media (max-width: 520px) {
+  .field-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 .title {
@@ -1596,4 +1679,175 @@ html.handoff .app {
   .step {
     transition: none;
   }
+}
+
+/* ───────────────────────── Narrow system design ───────────────────────── */
+
+/* Phones (and iPad Split View): the whiteboard on top, the interviewer in a strip below it. */
+@media (max-width: 760px) {
+  .screen[data-screen="interview"][data-board] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: 0 12px;
+  }
+
+  .screen[data-screen="interview"][data-board] .board {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 40px 0 8px;
+  }
+
+  .screen[data-screen="interview"][data-board] .stage {
+    grid-column: 1;
+    grid-row: 2;
+    gap: 8px;
+    padding: 0 8px 76px;
+  }
+
+  .screen[data-screen="interview"][data-board] .orb-wrap {
+    display: none;
+  }
+
+  .screen[data-screen="interview"][data-board] .line {
+    font-size: 16px;
+  }
+
+  .screen[data-screen="interview"][data-board] .clock,
+  .screen[data-screen="interview"][data-board] .controls {
+    left: 50%;
+  }
+}
+
+/* ───────────────────────── iPhone and iPad ───────────────────────── */
+
+/* scripts/build-mobile.ts marks the page; none of this reaches the desktop app. */
+
+html[data-platform="mobile"] {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* The page turns text selection off; WebKit on iOS reads only the prefixed property, and a field
+   that can't be selected can't be focused or typed in. */
+html[data-platform="mobile"] input,
+html[data-platform="mobile"] textarea,
+html[data-platform="mobile"] select,
+html[data-platform="mobile"] .board textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+html[data-platform="mobile"] .onboarding .error {
+  text-align: center;
+}
+
+/* Clear the notch, the Dynamic Island, the home indicator and rounded corners. No traffic lights
+   to make room for on the left. */
+html[data-platform="mobile"] .topbar {
+  padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 20px) 10px calc(env(safe-area-inset-left) + 20px);
+}
+
+html[data-platform="mobile"] .screen {
+  padding-right: calc(env(safe-area-inset-right) + 20px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 40px);
+  padding-left: calc(env(safe-area-inset-left) + 20px);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+html[data-platform="mobile"] .column--home {
+  padding-top: 4vh;
+}
+
+/* Below 16px, iOS zooms the page into a field when it's focused. */
+html[data-platform="mobile"] .input,
+html[data-platform="mobile"] select,
+html[data-platform="mobile"] textarea {
+  font-size: 16px;
+}
+
+/* 44pt is the smallest comfortable touch target. */
+html[data-platform="mobile"] .btn {
+  height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+html[data-platform="mobile"] .app .topbar .link {
+  min-height: 44px;
+  padding: 0 4px;
+}
+
+html[data-platform="mobile"] .segmented span {
+  padding: 11px 16px;
+}
+
+/* The interview: the clock under the status bar, hang up above the home indicator. */
+html[data-platform="mobile"] .screen[data-screen="interview"] {
+  padding-bottom: 0;
+}
+
+html[data-platform="mobile"] .controls {
+  bottom: calc(env(safe-area-inset-bottom) + 20px);
+}
+
+html[data-platform="mobile"] .screen[data-screen="interview"][data-board] {
+  padding-left: calc(env(safe-area-inset-left) + 12px);
+  padding-right: env(safe-area-inset-right);
+}
+
+html[data-platform="mobile"] .board__tool {
+  height: 40px;
+}
+
+/* Keyboard shortcut hints only mean something with a keyboard. */
+@media (hover: none) {
+  html[data-platform="mobile"] .board__tool kbd {
+    display: none;
+  }
+
+  html[data-platform="mobile"] .board[data-empty]:not([data-readonly])::after {
+    content: "Sketch your design as you talk. Pick Box, then tap the board to place one.";
+  }
+}
+
+@media (max-width: 760px) {
+  html[data-platform="mobile"] .screen[data-screen="interview"][data-board] {
+    padding-right: calc(env(safe-area-inset-right) + 12px);
+  }
+}
+
+/* Setup steps can be taller than a phone: scroll them, starting from the top, clear of the home indicator. */
+html[data-platform="mobile"] .onboarding > .steps {
+  min-height: 0;
+  overflow-y: auto;
+  place-items: start center;
+  padding: 4px calc(env(safe-area-inset-right) + 20px) calc(env(safe-area-inset-bottom) + 28px) calc(env(safe-area-inset-left) + 20px);
+}
+
+html[data-platform="mobile"] .step .eyebrow {
+  margin-top: 0;
+}
+
+/* Only the step on screen sizes the page, so a short step isn't as tall as the provider list. It
+   sits in the middle when there's room (iPad) and starts at the top when it has to scroll (phone). */
+html[data-platform="mobile"] .onboarding .step {
+  margin-block: auto;
+  padding-block: 16px;
+}
+
+html[data-platform="mobile"] .onboarding .step:not(.is-active) {
+  position: absolute;
+}
+
+@media (max-width: 520px) {
+  html[data-platform="mobile"] .step h2 {
+    font-size: 28px;
+  }
+}
+
+html[data-platform="mobile"] .onboarding .actions .btn {
+  flex: 1 1 100%;
 }

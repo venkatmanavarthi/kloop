@@ -1,4 +1,5 @@
-// Renders the "Cracked Loop" app icon into assets/: icon.png, icon.icns and icon.ico.
+// Renders the "Cracked Loop" app icon into assets/: icon.png, icon.icns and icon.ico, plus the iOS
+// app icon in ios/ (full bleed and opaque: iOS rounds the corners itself).
 // Run after changing the design: `bun scripts/icon.ts`. Needs rsvg-convert (brew install librsvg);
 // the .icns step also needs macOS's iconutil. The outputs are committed, so builds don't need either.
 import { $ } from "bun";
@@ -23,7 +24,8 @@ function optical(size: number) {
 }
 
 // `design` picks the optical size; `px` is the output resolution (they differ for @2x).
-function svg(design: number, px: number) {
+// `bleed` fills the whole square with the body and scales the loop to match (for iOS).
+function svg(design: number, px: number, bleed = false) {
   const { rings, pitch: p, small } = optical(design);
   const S = px;
   const pad = S * 0.0977;
@@ -64,6 +66,16 @@ function svg(design: number, px: number) {
     : [[mid - gap * 0.18, 0.9, 0.85], [mid + gap * 0.12, 1.7, 0.6], [mid + gap * 0.3, 0.35, 0.7]];
   for (const [deg, out, k] of frags) put(outer + out! * pitch, deg!, d * k!, GREY, 1);
 
+  if (bleed) {
+    const k = S / body;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">
+<rect width="${S}" height="${S}" fill="${BODY}"/>
+<g transform="scale(${r2(k * 10000) / 10000}) translate(${r2(-pad)} ${r2(-pad)})">
+${dots.join("\n")}
+</g>
+</svg>`;
+  }
+
   const edge = Math.max(1, S / 512);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">
 <rect x="${r2(pad + edge / 2)}" y="${r2(pad + edge / 2)}" width="${r2(body - edge)}" height="${r2(body - edge)}" rx="${r2(body * 0.2237)}" fill="${BODY}" stroke="${EDGE}" stroke-width="${r2(edge)}"/>
@@ -71,10 +83,11 @@ ${dots.join("\n")}
 </svg>`;
 }
 
-async function png(design: number, px: number, out: string) {
+async function png(design: number, px: number, out: string, bleed = false) {
   const src = `${out}.svg`;
-  await Bun.write(src, svg(design, px));
-  await $`rsvg-convert -w ${px} -h ${px} -o ${out} ${src}`.quiet();
+  await Bun.write(src, svg(design, px, bleed));
+  // iOS rejects app icons with an alpha channel; the bleed version is fully opaque anyway.
+  await $`rsvg-convert -w ${px} -h ${px} ${bleed ? ["-b", BODY] : []} -o ${out} ${src}`.quiet();
   await rm(src);
 }
 
@@ -125,6 +138,9 @@ try {
     icoFiles.push({ size, path });
   }
   await ico(icoFiles, join(assets, "icon.ico"));
+
+  // One 1024 px image; Xcode makes every other size from it.
+  await png(1024, 1024, "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png", true);
 
   console.log(`wrote icons → ${assets}/`);
 } finally {

@@ -1,32 +1,35 @@
 import type { OnboardingState } from "../preload";
+import { SETUP_ORDER, setupSteps, type SetupStepId, type Step } from "./setup";
 
 const api = window.krackloop;
 
-type StepId = "screen" | "notifications";
+type StepId = "screen" | "notifications" | SetupStepId;
 type State = "off" | "wait" | "on";
-
-// Each step wires up its own buttons on enter and tears down whatever it started on leave.
-type Step = { enter(): void; leave(): void };
 
 export function startOnboarding(state: OnboardingState, done: () => void) {
   const isMac = state.platform === "darwin";
-  // Windows needs no permission to capture the screen, so it only gets the notifications step.
-  const order: StepId[] = isMac ? ["screen", "notifications"] : ["notifications"];
+  const isMobile = state.platform === "ios";
+  // iPhone and iPad set up providers and the microphone. On the desktop: macOS asks for screen
+  // recording; Windows needs no permission to capture the screen, so it only gets notifications.
+  const order: StepId[] = isMobile ? SETUP_ORDER : isMac ? ["screen", "notifications"] : ["notifications"];
   let index = Math.max(0, order.indexOf(state.step as StepId));
 
   const sections = new Map(
     order.map((id) => [id, document.querySelector<HTMLElement>(`.step[data-step="${id}"]`)!]),
   );
-  if (!isMac) document.querySelector<HTMLElement>('.step[data-step="screen"]')!.hidden = true;
+  for (const el of document.querySelectorAll<HTMLElement>(".onboarding .step"))
+    el.hidden = !order.includes(el.dataset.step as StepId);
   const progress = document.getElementById("progress")!;
   progress.replaceChildren(...order.map(() => document.createElement("li")));
   if (order.length < 2) progress.hidden = true;
 
-  const steps: Partial<Record<StepId, Step>> = {
-    // A saved step means macOS just restarted us after the permission was granted ("Quit & Reopen").
-    screen: isMac ? screenStep(sections.get("screen")!, state.step === "screen") : undefined,
-    notifications: notificationsStep(sections.get("notifications")!, isMac),
-  };
+  const steps: Partial<Record<StepId, Step>> = isMobile
+    ? setupSteps(sections, () => advance())
+    : {
+        // A saved step means macOS just restarted us after the permission was granted ("Quit & Reopen").
+        screen: isMac ? screenStep(sections.get("screen")!, state.step === "screen") : undefined,
+        notifications: notificationsStep(sections.get("notifications")!, isMac),
+      };
 
   let current: StepId | null = null;
 
