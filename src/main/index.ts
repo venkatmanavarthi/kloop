@@ -6,8 +6,9 @@ import { BACKGROUND, distFile, iconFile, webPreferences } from "./shared";
 // A second launch should focus the existing window, not boot another app.
 if (!app.requestSingleInstanceLock()) app.exit(0);
 
-// Skip building the default menu; it costs time on every launch.
-Menu.setApplicationMenu(null);
+// Skip building the default menu; it costs time on every launch. macOS still needs an Edit menu,
+// though: without one, ⌘C, ⌘V and ⌘A do nothing in text fields, so keys can't be pasted.
+Menu.setApplicationMenu(process.platform === "darwin" ? Menu.buildFromTemplate([{ role: "appMenu" }, { role: "editMenu" }]) : null);
 
 // Windows only delivers toasts for apps with an AppUserModelID; in dev the exe path stands in.
 if (process.platform === "win32") app.setAppUserModelId(app.isPackaged ? "com.krackloop.app" : process.execPath);
