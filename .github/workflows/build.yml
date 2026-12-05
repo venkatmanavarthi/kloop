@@ -1,11 +1,16 @@
-# Builds the desktop app on demand: Actions → Build app → Run workflow.
-# Installers are attached to the run as artifacts. With "Publish a release" ticked (and all
-# platforms built), they're also published as the GitHub release for package.json's version,
-# which is where the website's download buttons point. They are unsigned, so macOS and Windows
-# will warn on first open until code signing is set up.
+# Builds the desktop app and publishes it as a GitHub release, which is where the website's download
+# buttons point. Two ways to run it:
+#  - Push a version tag matching package.json (`git tag v0.1.0 && git push origin v0.1.0`): every
+#    platform is built and published as that release.
+#  - Actions → Build app → Run workflow: pick the platforms; with "Publish a release" ticked (the
+#    default, and only with all platforms) the installers are published for package.json's version.
+# Installers are also attached to the run as artifacts. They are unsigned, so macOS and Windows will
+# warn on first open until code signing is set up.
 name: Build app
 
 on:
+  push:
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       platform:
@@ -20,7 +25,7 @@ on:
       release:
         description: Publish a release for the website's download links (needs all platforms)
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -38,7 +43,8 @@ jobs:
     steps:
       - id: pick
         env:
-          PLATFORM: ${{ inputs.platform }}
+          # A tag push has no inputs: it builds everything.
+          PLATFORM: ${{ inputs.platform || 'all' }}
         run: |
           all='[{"name":"macos","os":"macos-latest","flag":"--mac"},{"name":"windows","os":"windows-latest","flag":"--win"},{"name":"linux","os":"ubuntu-latest","flag":"--linux"}]'
           if [ "$PLATFORM" = "all" ]; then picked="$all"; else picked=$(echo "$all" | jq -c --arg p "$PLATFORM" 'map(select(.name == $p))'); fi
@@ -91,7 +97,7 @@ jobs:
   # for the same version replaces its files. Releases are what the website's download buttons use.
   release:
     needs: build
-    if: inputs.release && inputs.platform == 'all'
+    if: github.event_name == 'push' || (inputs.release && inputs.platform == 'all')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -108,6 +114,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="v$(jq -r .version package.json)"
+          # A pushed tag must match package.json, or the release and the app's version would disagree.
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match package.json's version ($version)."
+            exit 1
+          fi
           if gh release view "$version" > /dev/null 2>&1; then
             gh release upload "$version" installers/* --clobber
           else
