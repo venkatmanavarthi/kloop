@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Home: the three kinds of interview, and recent interviews to resume or read the feedback for.
+// Home: the four kinds of interview, and recent interviews to resume or read the feedback for.
 
 extension Kind {
     var name: String {
@@ -8,6 +8,7 @@ extension Kind {
         case .jd: return "Job"
         case .tech: return "Technical"
         case .system: return "System design"
+        case .coding: return "Coding"
         }
     }
 }
@@ -22,6 +23,8 @@ func title(_ setup: Setup, _ plan: Plan?) -> String {
     switch setup.resolvedKind {
     case .tech:
         return "\(setup.topic ?? "") interview"
+    case .coding:
+        return "\(setup.language ?? "Coding") coding interview"
     case .system:
         guard let problem = [plan?.problem, setup.problem].compactMap({ $0 }).first(where: { !$0.isEmpty }) else { return "System design interview" }
         let short = problem
@@ -81,6 +84,7 @@ struct HomeView: View {
         KindCard(kind: .jd, icon: "doc.text", name: "Job description", text: "Paste a posting and get the interview for that role.")
         KindCard(kind: .tech, icon: "chevron.left.forwardslash.chevron.right", name: "Technology", text: "A deep technical round on one stack, language or tool.")
         KindCard(kind: .system, icon: "square.grid.3x1.below.line.grid.1x2", name: "System design", text: "Design a system out loud, from requirements to scale.")
+        KindCard(kind: .coding, icon: "terminal", name: "Coding", text: "Solve a problem live in a shared editor while you talk it through.")
     }
 }
 

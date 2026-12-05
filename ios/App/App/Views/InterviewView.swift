@@ -1,12 +1,14 @@
 import SwiftUI
 
 // The interview: an orb that shows who has the floor (and the candidate's voice level), what the
-// interviewer is saying, the clock, and for system design the shared whiteboard.
+// interviewer is saying, the clock, and the shared whiteboard (system design) or editor (coding).
 
 struct InterviewView: View {
     @ObservedObject var controller: InterviewController
     @State private var confirmEnd = false
     @FocusState private var typingFocused: Bool
+    // The candidate is typing code: the keyboard leaves no room for the orb.
+    @State private var editingCode = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -33,6 +35,17 @@ struct InterviewView: View {
                         }
                         .padding(.horizontal, 16)
                     }
+                } else if controller.coding {
+                    // One layout that changes shape rather than two branches: the keyboard coming up can turn a
+                    // tall screen wide, and rebuilding the editor then would take the keyboard straight down again.
+                    let layout = wide ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(spacing: 12))
+                    layout {
+                        CodePadView(model: controller.codePad,
+                                    panelHeight: wide ? geometry.size.height * 0.3 : editingCode ? 80 : geometry.size.height * 0.22)
+                            .frame(minHeight: wide ? nil : 220, maxHeight: .infinity)
+                        stage(compact: true).frame(width: wide ? min(340, geometry.size.width * 0.32) : nil)
+                    }
+                    .padding(.horizontal, 16)
                 } else {
                     Spacer(minLength: 0)
                     stage(compact: false).padding(.horizontal, 24)
@@ -41,6 +54,7 @@ struct InterviewView: View {
                 controls.padding(.vertical, 14)
             }
         }
+        .onReceive(controller.codePad.$focused) { editingCode = $0 }
         .confirmationDialog("End the interview now and get your feedback?", isPresented: $confirmEnd, titleVisibility: .visible) {
             Button("End interview", role: .destructive) { controller.end() }
             Button("Keep going", role: .cancel) {}
@@ -50,7 +64,7 @@ struct InterviewView: View {
     private func stage(compact: Bool) -> some View {
         VStack(spacing: compact ? 10 : 18) {
             // While typing beside the board, the keyboard leaves no room for the orb.
-            if !(compact && typingFocused) {
+            if !(compact && (typingFocused || editingCode)) {
                 Orb(phase: controller.phase, level: controller.level, size: compact ? 56 : 150)
             }
             if !controller.stateText.isEmpty && !(compact && typingFocused) {
@@ -64,7 +78,7 @@ struct InterviewView: View {
                         .frame(maxWidth: 640)
                         .frame(maxWidth: .infinity)
                 }
-                .frame(maxHeight: compact ? (typingFocused ? 70 : 140) : 260)
+                .frame(maxHeight: compact ? (typingFocused || editingCode ? 70 : 140) : 260)
                 .fixedSize(horizontal: false, vertical: true)
             }
             if let error = controller.errorText { ErrorText(text: error).frame(maxWidth: 560) }
@@ -78,7 +92,8 @@ struct InterviewView: View {
                 .focused($typingFocused)
                 // In system design the candidate is often naming a box when their turn comes: taking focus
                 // then would close that dialog and send its text into the answer.
-                .onAppear { if !controller.drawing { typingFocused = true } }
+                // Nor pull the candidate out of the editor mid-line.
+                .onAppear { if !controller.drawing && !controller.codePad.focused { typingFocused = true } }
             Button {
                 controller.doneAnswering()
             } label: {

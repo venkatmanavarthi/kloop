@@ -5,7 +5,8 @@ import Foundation
 // clock, then reviews the whole thing. The prompts match the desktop app's src/core/interviewer.ts word
 // for word; keep the two in step.
 
-// System design interviewers draw by writing JSON between these tags; it's taken out before speech.
+// System design and coding interviewers draw or write beside the code by putting JSON between these tags;
+// it's taken out before speech.
 private let boardOpen = "<board>"
 private let boardClose = "</board>"
 
@@ -14,7 +15,7 @@ private let boardClose = "</board>"
 private let endMarker = "[[END]]"
 
 // The JSON schemas the plan and the review must match, as the desktop app sends them.
-private let planSchema = #"{"type":"object","properties":{"interviewer_name":{"type":"string","description":"A first name for the interviewer."},"interviewer_title":{"type":"string","description":"The interviewer's job title, as it would be for this kind of interview."},"problem":{"type":"string","description":"System design interviews only: the design problem, in one sentence as the interviewer will pose it. Empty for other interviews."},"sections":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"minutes":{"type":"number"},"goal":{"type":"string","description":"What the interviewer wants to learn in this section and how."}},"additionalProperties":false,"required":["name","minutes","goal"]}}},"additionalProperties":false,"required":["interviewer_name","interviewer_title","problem","sections"]}"#
+private let planSchema = #"{"type":"object","properties":{"interviewer_name":{"type":"string","description":"A first name for the interviewer."},"interviewer_title":{"type":"string","description":"The interviewer's job title, as it would be for this kind of interview."},"problem":{"type":"string","description":"System design and coding interviews only: the problem, as the interviewer will pose it (for coding, the full statement with an example or two). Empty for other interviews."},"sections":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"minutes":{"type":"number"},"goal":{"type":"string","description":"What the interviewer wants to learn in this section and how."}},"additionalProperties":false,"required":["name","minutes","goal"]}}},"additionalProperties":false,"required":["interviewer_name","interviewer_title","problem","sections"]}"#
 
 private let reviewSchema = #"{"type":"object","properties":{"verdict":{"enum":["needs work","getting there","ready","strong"]},"summary":{"type":"string"},"strengths":{"type":"array","items":{"type":"string"}},"improvements":{"type":"array","items":{"type":"string"}},"answers":{"type":"array","items":{"type":"object","properties":{"question":{"type":"string"},"feedback":{"type":"string"},"stronger_answer":{"type":"string"}},"additionalProperties":false,"required":["question","feedback","stronger_answer"]}}},"additionalProperties":false,"required":["verdict","summary","strengths","improvements","answers"]}"#
 
@@ -48,6 +49,15 @@ private func describe(_ setup: Setup, _ plan: Plan? = nil) -> String {
     switch setup.resolvedKind {
     case .tech:
         lines = ["Interview type: technical deep dive", "Technology: \(setup.topic ?? "")", "Candidate level: \(levelText(setup))", posting(setup)]
+    case .coding:
+        let problem = nonEmpty(plan?.problem) ?? nonEmpty(setup.problem)
+        lines = [
+            "Interview type: live coding",
+            "Language: \(nonEmpty(setup.language) ?? "the candidate's choice")",
+            "Candidate level: \(levelText(setup))",
+            problem.map { "Coding problem: \($0)" },
+            posting(setup),
+        ]
     case .system:
         let problem = nonEmpty(plan?.problem) ?? nonEmpty(setup.problem)
         lines = ["Interview type: system design", "Candidate level: \(levelText(setup))", problem.map { "Design problem: \($0)" }, posting(setup)]
@@ -81,6 +91,19 @@ private func plannerPrompt(_ setup: Setup) -> String {
         The interview is voice only, with no shared editor, so plan questions that work out loud: how things work under the hood, why they behave as they do, how the candidate would approach a practical problem, debug a realistic failure, or choose between alternatives. Pitch the difficulty at the \(level) level. If there's a job description, focus on how this role would use \(topic) day to day. Leave the problem field empty.
 
         \(split) Start with a short introduction, warm up with fundamentals, spend most of the time on progressively deeper topics and at least one practical scenario, and end with time for the candidate's questions and a close. Each goal should name the specific concepts and scenarios to cover. Pitch it at the hardest real interviews at this level, and a notch above. Goals are areas to explore, not questions to read out: the interviewer will build each question from the candidate's answers.
+        """
+    case .coding:
+        let choose = nonEmpty(setup.problem) != nil
+            ? "Use the given problem: put its full statement in the problem field, with an example input and output or two and the constraints."
+            : "Choose one algorithmic or practical coding problem scoped to fit \(m) minutes and the \(level) level, the kind top companies ask, with a follow-up that makes it harder. Put its full statement in the problem field, with an example input and output or two and the constraints. If there's a job description, prefer a problem from that domain. Don't pick a famous problem word for word; give a fresh variant."
+        return """
+        You design realistic coding interviews. Plan a \(m)-minute live coding interview in \(nonEmpty(setup.language) ?? "a language of the candidate's choice") for a \(level) engineer, the way a strong engineering team would run it.
+
+        \(describe(setup))
+
+        \(choose)
+
+        The candidate codes in a shared editor while talking it through. \(split) Use the sections a real coding interview has: a short introduction and the problem, clarifying questions and examples, the approach and its complexity before coding, coding (most of the time), testing and edge cases with a dry run, a follow-up or optimization, and finally the candidate's questions and a close. Each goal should name what to probe for this problem specifically (the edge cases, the better approach, the follow-up). Pitch it at the hardest real interviews at this level, and a notch above. Goals are areas to explore, not questions to read out.
         """
     case .system:
         let choose = nonEmpty(setup.problem) != nil
@@ -129,6 +152,15 @@ private func style(_ kind: Kind) -> String {
         - Push on what matters: bottlenecks, failure modes, consistency, caching, partitioning and the trade-offs of their choices. Don't design it for them; a small hint is fine if they're stuck for a while.
         - Curveballs that suit this interview: once they've committed to a design, change a requirement (ten times the traffic, a second region, a new feature, a tighter latency or cost budget) and write it on the board as a note; take out a component they drew ("that database's primary just died, what happens to the writes in flight?") and highlight it; challenge a choice they made as if a simpler one were obviously better; or ask for a number on the spot.
         """
+    case .coding:
+        return """
+        - Pose the problem early and briefly, in your own words. Its full statement from your plan is already shown in the notes beside the editor, so don't add it again or read it out word for word. Give a starter (a function signature) if it helps.
+        - You share a code editor. Every system note shows the candidate's code now, with line numbers, and the output of their last run if they ran it. Read it carefully each time: notice bugs, off-by-ones, missed edge cases, wrong complexity, and when what they say and what they wrote disagree.
+        - You can write beside the code, like an interviewer pointing at the screen, by putting a block anywhere in your reply: \(boardOpen){"note": "...", "starter": "...", "comment": [{"from": 4, "to": 6, "text": "..."}], "clear_comments": true}\(boardClose). It's shown, not read aloud. Every key is optional. "note" adds to the problem panel (the statement, an example, a new constraint, a test case). "starter" fills the editor only while it's empty. "comment" pins a short remark to lines of their code, which highlights them: use it when you ask about specific lines ("what happens on line 5 when the list is empty?"). "clear_comments" removes your earlier comments once they're dealt with. Use it sparingly, the way a real interviewer would. Never write the solution or fix their code for them.
+        - Before they code, ask for their approach and its time and space complexity; push back if they jump straight in or settle for brute force without saying so. While they code, mostly let them work: interrupt only for a real problem, or when they've been silent too long ("talk me through what you're writing"). When they think they're done, make them dry-run an example and test edge cases, then ask about complexity and a follow-up.
+        - When they read code aloud or mention a line, look at the editor rather than asking them to repeat it. Talk about the code in words; never read code out symbol by symbol.
+        - Curveballs that suit this interview: once it works, change a constraint (input that doesn't fit in memory, a stream instead of an array, ten times bigger, a new requirement) and add it as a note; point at a line with a comment and ask what breaks there; give an input that breaks their code and ask them to trace it; doubt a correct complexity analysis; or ask why not a different data structure.
+        """
     }
 }
 
@@ -170,9 +202,12 @@ private func interviewerPrompt(_ setup: Setup, _ plan: Plan) -> String {
     switch kind {
     case .tech: what = "a realistic \(setup.minutes)-minute technical interview on \(setup.topic ?? "")"
     case .system: what = "a realistic \(setup.minutes)-minute system design interview"
+    case .coding: what = "a realistic \(setup.minutes)-minute live coding interview"
     case .jd: what = "a realistic \(setup.minutes)-minute interview with a candidate for the role below"
     }
     let at = kind == .jd && !setup.company.isEmpty ? " at \(setup.company)" : ""
+    let codingPause = kind == .coding ? " While they're coding, an answer can be very short or just the code they typed: if the code is still in progress and nothing needs saying, reply with a very short prompt like \"Mm-hm, keep going\"." : ""
+    let blocks = kind == .system ? " (whiteboard blocks excepted)" : kind == .coding ? " (editor blocks excepted, and code only ever goes in a starter)" : ""
     let mannerLine = manner(plan).isEmpty ? "" : "- Your manner today: you are \(manner(plan)) Keep it up, but it can change without warning partway through: when a clock note gives you a new manner, switch to it at once, without remarking on it, the way a real interviewer's mood can turn. Being ready for every kind of interviewer is the point.\n"
     return """
     You are \(plan.interviewer_name), \(plan.interviewer_title)\(at). You are conducting \(what). It is practice for them, so make it feel exactly like the real thing.
@@ -191,14 +226,15 @@ private func interviewerPrompt(_ setup: Setup, _ plan: Plan) -> String {
     - Keep the candidate under pressure the whole time, the way the toughest real interviewers do: the more they face here, the easier the real interview becomes. Every question should demand something concrete: a specific, a reason, a trade-off, a number. Never let a vague or rehearsed answer pass, and never let them settle into a comfortable rhythm. Through the middle of the interview, often take the conversation somewhere they didn't prepare for, and make the curveball come out of what they just said or drew, so it lands like a real interviewer's reaction rather than a prepared trick. Vary the kind each time and never say it's a test. Be pressing and unpredictable, but always professional, never hostile or demeaning. A curveball is still one question in a short turn.
     - Adjust difficulty to how the candidate is doing: when they handle something well, raise the pressure with the next question rather than easing off. Signpost when you move to a new section.
     - Stay in character: don't coach, praise or grade answers; brief neutral acknowledgements are fine.
-    - The candidate's answers end when they go quiet for a few seconds, so an answer may stop mid-thought while they think. If it seems cut off or unfinished, say something short like "Take your time, go on" instead of moving on.
+    - The candidate's answers end when they go quiet for a few seconds, so an answer may stop mid-thought while they think. If it seems cut off or unfinished, say something short like "Take your time, go on" instead of moving on.\(codingPause)
 
     Timing: system clock notes tell you how much time has passed; the candidate can't see them. Keep to the plan's timing, moving on from a section when its time is used even if you had more to ask. When the notes say to wrap up, move to the candidate's questions and then close. If the candidate asks to stop early, close politely. End your closing line, and only that line, with \(endMarker).
 
-    Everything you write is read aloud the moment you write it, so reply with only the words you'd say: plain spoken sentences, no stage directions, lists, markdown, code or emoji\(kind == .system ? " (whiteboard blocks excepted)" : ""). Keep each turn short, usually one to three sentences.
+    Everything you write is read aloud the moment you write it, so reply with only the words you'd say: plain spoken sentences, no stage directions, lists, markdown, code or emoji\(blocks). Keep each turn short, usually one to three sentences.
     """
 }
 
+// board is the final whiteboard (system design) or the final editor (coding), as text.
 private func reviewerPrompt(_ setup: Setup, _ plan: Plan?, _ board: String?, _ endMs: Double = 0) -> String {
     let faced = mannersUntil(plan, endMs / 60000).map { "\($0.from > 0 ? "From minute \(jsNumber($0.from))" : "From the start"): \(manners[$0.kind] ?? "")" }
     let note = "The transcript comes from speech-to-text, so ignore filler words and transcription slips."
@@ -216,6 +252,15 @@ private func reviewerPrompt(_ setup: Setup, _ plan: Plan?, _ board: String?, _ e
         \(describe(setup))
 
         \(common) Judge technical accuracy, depth and clarity for the \(level) level, and give the verdict for how ready they are for a real \(topic) interview at that level. Pick the main technical questions (at most twelve; skip greetings, and use follow-up answers when judging the main answer). For each, say what was right, what was wrong or missing, and write a strong model answer: technically correct, concise, the way a strong candidate would say it out loud.
+        """
+    case .coding:
+        let code = board.map { "\nThe candidate's final code:\n\($0)\n" } ?? ""
+        return """
+        You are a senior engineer who runs coding interviews, reviewing a candidate's practice live coding interview so they can prepare for the real one. \(note)
+
+        \(describe(setup, plan))
+        \(code)
+        \(common) Judge problem solving (clarifying, examples, the approach and whether they found the better one), the code itself (correctness, edge cases, bugs, readability and idiomatic \(nonEmpty(setup.language) ?? "code")), complexity analysis, testing and dry runs, and how they communicated while coding, for the \(level) level. Give the verdict for how ready they are for a real coding interview at that level. For the answers, take the main questions and stages in order (at most twelve). For each, give feedback on what they did and missed, and describe what a strong candidate would have said or written at that point, in plain sentences; name specific bugs by line where it helps.
         """
     case .system:
         let drawn = board.map { "\nThe whiteboard at the end of the interview:\n\($0)\n" } ?? ""
@@ -279,7 +324,8 @@ private func history(_ setup: Setup, _ plan: Plan, _ turns: [Turn]) -> [Message]
         } else {
             messages.append(Message(role: .user, content: turn.text))
             let note = clockNote(turn.atMs ?? 0, setup, plan)
-            messages.append(Message(role: .system, content: turn.board.map { "\(note)\n\($0)" } ?? note))
+            let shared = turn.board ?? turn.code
+            messages.append(Message(role: .system, content: shared.map { "\(note)\n\($0)" } ?? note))
         }
     }
     return messages
@@ -290,6 +336,7 @@ private func history(_ setup: Setup, _ plan: Plan, _ turns: [Turn]) -> [Message]
 enum LineEvent {
     case sentence(String)
     case board(BoardOps)
+    case code(CodeOps)
     case end(text: String, done: Bool, drawn: [String])
 }
 
@@ -332,13 +379,18 @@ func streamLine(setup: Setup, plan: Plan, turns: [Turn], send: @escaping @MainAc
 
     func onBlock(_ json: String) {
         // Only an object is a drawing; a malformed one is dropped and the spoken line still stands.
-        guard let ops = BoardOps(json: json),
-              let data = json.data(using: .utf8),
+        guard let data = json.data(using: .utf8),
               let object = try? JSONSerialization.jsonObject(with: data),
               let compact = try? JSONSerialization.data(withJSONObject: object, options: [.withoutEscapingSlashes, .sortedKeys]),
               let text = String(data: compact, encoding: .utf8) else { return }
+        if setup.resolvedKind == .coding {
+            guard let ops = CodeOps(json: json) else { return }
+            events.append(.code(ops))
+        } else {
+            guard let ops = BoardOps(json: json) else { return }
+            events.append(.board(ops))
+        }
         drawn.append(text)
-        events.append(.board(ops))
     }
     func take(_ delta: String) {
         let (speak, rest) = takeBlocks(pending + delta, onBlock: onBlock)

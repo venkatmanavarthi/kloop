@@ -21,6 +21,7 @@ final class InterviewController: ObservableObject {
     @Published private(set) var session: Session?
 
     let board = BoardModel()
+    let codePad = CodePadModel()
 
     /// Called when the interview is over: with the session for its feedback, or nil to go home.
     var onFinished: ((Session?) -> Void)?
@@ -60,6 +61,7 @@ final class InterviewController: ObservableObject {
 
     var showsClock: Bool { phase != .reviewing && phase != .preparing }
     var drawing: Bool { session?.setup.resolvedKind == .system && phase != .reviewing }
+    var coding: Bool { session?.setup.resolvedKind == .coding && phase != .reviewing }
 
     init() {
         // The candidate draws while they talk. Drawing counts as still answering: it holds off the silence
@@ -67,13 +69,7 @@ final class InterviewController: ObservableObject {
         board.onChange = { [weak self] next in
             guard let self, self.session?.setup.resolvedKind == .system else { return }
             self.session!.board = next
-            self.boardSave?.cancel()
-            let snapshot = self.session!
-            self.boardSave = Task {
-                try? await Task.sleep(nanoseconds: 800_000_000)
-                guard !Task.isCancelled else { return }
-                try? await SessionStore.shared.save(snapshot)
-            }
+            self.scheduleSave()
         }
         board.onActivity = { [weak self] in
             guard let self else { return }
@@ -84,7 +80,30 @@ final class InterviewController: ObservableObject {
                 self.keepAnswering(self.run)
             }
         }
+        // The editor works like the whiteboard: typing counts as still answering, and the interviewer reads
+        // the code with each answer.
+        codePad.onChange = { [weak self] next in
+            guard let self, self.session?.setup.resolvedKind == .coding else { return }
+            self.session!.code = next
+            self.scheduleSave()
+        }
+        codePad.onActivity = { [weak self] in
+            guard let self else { return }
+            if self.phase == .listening { self.lastVoice = Date() }
+        }
         mic.onLevel = { [weak self] level in self?.tick(level) }
+    }
+
+    // Saves the session a moment after the whiteboard or editor changes. It saves the session as it is
+    // when the timer fires, not as it was when it was set: an interviewer's turn that ends meanwhile would
+    // otherwise be written over by the older copy.
+    private func scheduleSave() {
+        boardSave?.cancel()
+        boardSave = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            guard !Task.isCancelled, let snapshot = self?.session else { return }
+            try? await SessionStore.shared.save(snapshot)
+        }
     }
 
     // MARK: Phases
@@ -123,6 +142,10 @@ final class InterviewController: ObservableObject {
         run += 1
         session = s
         if s.setup.resolvedKind == .system { board.load(s.board) }
+        if s.setup.resolvedKind == .coding {
+            if session!.code == nil { session!.code = emptyCode(s.setup.language) }
+            codePad.load(session!.code)
+        }
         typing = settings.stt == .typing
         clockBase = s.elapsedMs
         clockSince = nil
@@ -150,6 +173,13 @@ final class InterviewController: ObservableObject {
                 let plan = try await planInterview(session!.setup)
                 guard current == run else { return }
                 session!.plan = plan
+                // A coding problem goes up beside the editor before the interviewer says a word.
+                if session!.setup.resolvedKind == .coding, let problem = plan.problem, session!.code?.notes.isEmpty ?? true {
+                    var code = session!.code ?? emptyCode(session!.setup.language)
+                    code.notes = [problem]
+                    session!.code = code
+                    codePad.load(code)
+                }
                 try? await SessionStore.shared.save(session!)
                 runClock(true)
                 interviewerTurn()
@@ -204,6 +234,9 @@ final class InterviewController: ObservableObject {
                     case .board(let ops):
                         started()
                         self.board.apply(ops)
+                    case .code(let ops):
+                        started()
+                        self.codePad.apply(ops)
                     case .sentence(let text):
                         started()
                         self.line = "\(self.line) \(text)".trimmingCharacters(in: .whitespaces)
@@ -266,7 +299,14 @@ final class InterviewController: ObservableObject {
     private let minChunkMs = 2000.0 // …once the chunk is at least this long.
     private let resumeMs = 250.0 // Speech this long after the answer ended means the candidate is still going.
     // This much silence after speaking ends the answer. System design answers have longer thinking pauses.
-    private var endMs: Double { session?.setup.resolvedKind == .system ? 3500 : 2600 }
+    // Coding answers have the longest: the candidate is often typing and thinking at once.
+    private var endMs: Double {
+        switch session?.setup.resolvedKind {
+        case .coding: return 4500
+        case .system: return 3500
+        default: return 2600
+        }
+    }
 
     private struct Chunk { let url: URL; var text: Task<String, Error> }
 
@@ -411,7 +451,8 @@ final class InterviewController: ObservableObject {
                 carried = ""
                 if text.isEmpty {
                     meterOn = false
-                    return listen(note: "Sorry, I didn't catch that")
+                    // While coding, a "pause" is often just keyboard noise: keep listening without a fuss.
+                    return listen(note: session?.setup.resolvedKind == .coding ? nil : "Sorry, I didn't catch that")
                 }
                 answer(text)
             } catch {
@@ -426,8 +467,11 @@ final class InterviewController: ObservableObject {
 
     private func answer(_ text: String) {
         // A snapshot of the whiteboard goes with each answer, so the interviewer sees what was drawn by then.
-        let board = session!.setup.resolvedKind == .system ? describeBoard(session!.board) : nil
-        session!.turns.append(Turn(speaker: .candidate, text: text, atMs: elapsed, board: board))
+        // The same for the editor in a coding interview.
+        let kind = session!.setup.resolvedKind
+        let board = kind == .system ? describeBoard(session!.board) : nil
+        let code = kind == .coding ? describeCode(session!.code) : nil
+        session!.turns.append(Turn(speaker: .candidate, text: text, atMs: elapsed, board: board, code: code))
         line = ""
         typed = ""
         interviewerTurn()
@@ -483,8 +527,10 @@ final class InterviewController: ObservableObject {
         setPhase(.reviewing)
         Task {
             do {
-                let board = s.setup.resolvedKind == .system ? describeBoard(s.board) : nil
-                let feedback = try await reviewInterview(s.setup, s.plan, s.turns, board: board)
+                // The final whiteboard (system design) or code (coding) is reviewed too.
+                let kind = s.setup.resolvedKind
+                let shared = kind == .system ? describeBoard(s.board) : kind == .coding ? describeCode(s.code) : nil
+                let feedback = try await reviewInterview(s.setup, s.plan, s.turns, board: shared)
                 guard current == run else { return }
                 var done = s
                 done.feedback = feedback
