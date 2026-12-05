@@ -108,6 +108,7 @@ contextBridge.exposeInMainWorld("krackloop", {
   keepAwake: async () => {},
   speech: { requestMic: async () => true, transcribe: () => never, speak: () => never },
   relaunch: async () => {},
+  updates: { state: async () => ({ status: "none" }), onChange: () => {}, install: async () => {} },
 });
 
 contextBridge.exposeInMainWorld("screenshots", { interview: () => (interviewing = true) });

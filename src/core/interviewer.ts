@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { describeBoard, type BoardOps } from "./board";
+import type { BoardOps } from "./board";
+import type { CodeOps } from "./code";
 import { generate, stream, type Message } from "./models";
 import type { Feedback, Plan, Setup, Turn } from "./sessions";
 
@@ -19,7 +20,7 @@ const PlanSchema = z.object({
   interviewer_title: z.string().describe("The interviewer's job title, as it would be for this kind of interview."),
   problem: z
     .string()
-    .describe("System design interviews only: the design problem, in one sentence as the interviewer will pose it. Empty for other interviews."),
+    .describe("System design and coding interviews only: the problem, as the interviewer will pose it (for coding, the full statement with an example or two). Empty for other interviews."),
   sections: z.array(
     z.object({
       name: z.string(),
@@ -38,8 +39,8 @@ const Review = z.object({
 });
 
 const FOCUS = {
-  mixed: "a realistic mix of behavioural questions and questions that test the skills the role needs",
-  behavioral: "behavioural questions about past experience",
+  mixed: "a realistic mix of behavioral questions and questions that test the skills the role needs",
+  behavioral: "behavioral questions about past experience",
   technical: "questions and scenarios that test the knowledge and skills the role needs",
 };
 
@@ -57,6 +58,14 @@ function describe(setup: Setup, plan?: Plan) {
   const lines =
     kind === "tech"
       ? [`Interview type: technical deep dive`, `Technology: ${setup.topic}`, `Candidate level: ${levelOf(setup)}`, posting(setup)]
+      : kind === "coding"
+        ? [
+            `Interview type: live coding`,
+            `Language: ${setup.language || "the candidate's choice"}`,
+            `Candidate level: ${levelOf(setup)}`,
+            (plan?.problem || setup.problem) && `Coding problem: ${plan?.problem || setup.problem}`,
+            posting(setup),
+          ]
       : kind === "system"
         ? [
             `Interview type: system design`,
@@ -84,6 +93,14 @@ ${describe(setup)}
 The interview is voice only, with no shared editor, so plan questions that work out loud: how things work under the hood, why they behave as they do, how the candidate would approach a practical problem, debug a realistic failure, or choose between alternatives. Pitch the difficulty at the ${levelOf(setup)} level. If there's a job description, focus on how this role would use ${setup.topic} day to day. Leave the problem field empty.
 
 ${split} Start with a short introduction, warm up with fundamentals, spend most of the time on progressively deeper topics and at least one practical scenario, and end with time for the candidate's questions and a close. Each goal should name the specific concepts and scenarios to cover. Pitch it at the hardest real interviews at this level, and a notch above. Goals are areas to explore, not questions to read out: the interviewer will build each question from the candidate's answers.`;
+    case "coding":
+      return `You design realistic coding interviews. Plan a ${m}-minute live coding interview in ${setup.language || "a language of the candidate's choice"} for a ${levelOf(setup)} engineer, the way a strong engineering team would run it.
+
+${describe(setup)}
+
+${setup.problem ? "Use the given problem: put its full statement in the problem field, with an example input and output or two and the constraints." : `Choose one algorithmic or practical coding problem scoped to fit ${m} minutes and the ${levelOf(setup)} level, the kind top companies ask, with a follow-up that makes it harder. Put its full statement in the problem field, with an example input and output or two and the constraints. If there's a job description, prefer a problem from that domain. Don't pick a famous problem word for word; give a fresh variant.`}
+
+The candidate codes in a shared editor while talking it through. ${split} Use the sections a real coding interview has: a short introduction and the problem, clarifying questions and examples, the approach and its complexity before coding, coding (most of the time), testing and edge cases with a dry run, a follow-up or optimization, and finally the candidate's questions and a close. Each goal should name what to probe for this problem specifically (the edge cases, the better approach, the follow-up). Pitch it at the hardest real interviews at this level, and a notch above. Goals are areas to explore, not questions to read out.`;
     case "system":
       return `You design realistic system design interviews. Plan a ${m}-minute system design interview for a ${levelOf(setup)} engineer.
 
@@ -103,7 +120,7 @@ Choose who would realistically conduct it. Leave the problem field empty. ${spli
 
 const STYLE = {
   jd: `- Dig into answers the way real interviewers do: ask for specifics (what they personally did, why, what happened, numbers), probe vague or rehearsed answers, and challenge answers, even good ones. Usually one or two follow-ups before moving on, more when an answer starts to fall apart.
-- Curveballs that suit this interview: push back on an answer as unconvincing and see whether they defend it with evidence; set something they said earlier against something they say now and ask them to reconcile it; ask what they personally did when they keep saying "we"; change a fact in their story ("what if your manager had said no?"); or ask a sharp question they likely haven't rehearsed, like their worst decision or what a former colleague would criticise them for.
+- Curveballs that suit this interview: push back on an answer as unconvincing and see whether they defend it with evidence; set something they said earlier against something they say now and ask them to reconcile it; ask what they personally did when they keep saying "we"; change a fact in their story ("what if your manager had said no?"); or ask a sharp question they likely haven't rehearsed, like their worst decision or what a former colleague would criticize them for.
 - When the candidate asks about the role, team or company, answer in character with plausible, general details; don't present specific facts about a real company as certain.`,
   tech: `- Ask concrete technical questions. When an answer is right, go a level deeper: why it works, what happens underneath, edge cases, what they'd do differently at scale. When it's vague or wrong, probe once or twice, then move on without correcting them or giving the answer away.
 - Curveballs that suit this interview: doubt a correct answer ("Are you sure? I'd have expected the opposite") to see whether they hold their ground with reasoning; state a plausible misconception as if it were true and see whether they correct you; add a constraint or edge case that breaks their approach; drop a production incident on them ("it's two in the morning and this is failing in production, what do you check first?"); or ask something adjacent they may not know, to see how they reason from what they do know.
@@ -114,6 +131,12 @@ const STYLE = {
 - When they ask clarifying questions, answer like a real interviewer with concrete numbers (users, requests per second, data size, latency targets). If they skip requirements or estimates, nudge them back.
 - Push on what matters: bottlenecks, failure modes, consistency, caching, partitioning and the trade-offs of their choices. Don't design it for them; a small hint is fine if they're stuck for a while.
 - Curveballs that suit this interview: once they've committed to a design, change a requirement (ten times the traffic, a second region, a new feature, a tighter latency or cost budget) and write it on the board as a note; take out a component they drew ("that database's primary just died, what happens to the writes in flight?") and highlight it; challenge a choice they made as if a simpler one were obviously better; or ask for a number on the spot.`,
+  coding: `- Pose the problem early and briefly, in your own words. Its full statement from your plan is already shown in the notes beside the editor, so don't add it again or read it out word for word. Give a starter (a function signature) if it helps.
+- You share a code editor. Every system note shows the candidate's code now, with line numbers, and the output of their last run if they ran it. Read it carefully each time: notice bugs, off-by-ones, missed edge cases, wrong complexity, and when what they say and what they wrote disagree.
+- You can write beside the code, like an interviewer pointing at the screen, by putting a block anywhere in your reply: ${BOARD_OPEN}{"note": "...", "starter": "...", "comment": [{"from": 4, "to": 6, "text": "..."}], "clear_comments": true}${BOARD_CLOSE}. It's shown, not read aloud. Every key is optional. "note" adds to the problem panel (the statement, an example, a new constraint, a test case). "starter" fills the editor only while it's empty. "comment" pins a short remark to lines of their code, which highlights them: use it when you ask about specific lines ("what happens on line 5 when the list is empty?"). "clear_comments" removes your earlier comments once they're dealt with. Use it sparingly, the way a real interviewer would. Never write the solution or fix their code for them.
+- Before they code, ask for their approach and its time and space complexity; push back if they jump straight in or settle for brute force without saying so. While they code, mostly let them work: interrupt only for a real problem, or when they've been silent too long ("talk me through what you're writing"). When they think they're done, make them dry-run an example and test edge cases, then ask about complexity and a follow-up.
+- When they read code aloud or mention a line, look at the editor rather than asking them to repeat it. Talk about the code in words; never read code out symbol by symbol.
+- Curveballs that suit this interview: once it works, change a constraint (input that doesn't fit in memory, a stream instead of an array, ten times bigger, a new requirement) and add it as a note; point at a line with a comment and ask what breaks there; give an input that breaks their code and ask them to trace it; doubt a correct complexity analysis; or ask why not a different data structure.`,
 };
 
 // Each interview gets interviewers of different kinds in a random order, turning from one to the next at
@@ -126,7 +149,7 @@ const MANNERS: Record<string, string> = {
   driller: "a deep driller who picks one thing the candidate said and keeps asking why and how, level after level, until reaching the edge of what they know, then watches how they behave there.",
   friendly: "warm and easy-going on the surface, which relaxes candidates into loose claims, while the questions keep getting harder and every loose claim gets picked up.",
   contrarian: "a devil's advocate who argues for the opposite of whatever the candidate chooses and makes them defend it or change their mind for a good reason.",
-  executive: "a busy senior leader short on time who cares about impact, judgement and results more than detail, and keeps asking \"so what?\" and \"what was the outcome?\".",
+  executive: "a busy senior leader short on time who cares about impact, judgment and results more than detail, and keeps asking \"so what?\" and \"what was the outcome?\".",
   precise: "a stickler for precision who catches every vague word, loose term, hand-wave and made-up number and asks the candidate to be exact.",
 };
 
@@ -156,6 +179,8 @@ const INTERVIEWER = (setup: Setup, plan: Plan) => {
       ? `a realistic ${setup.minutes}-minute technical interview on ${setup.topic}`
       : kind === "system"
         ? `a realistic ${setup.minutes}-minute system design interview`
+        : kind === "coding"
+          ? `a realistic ${setup.minutes}-minute live coding interview`
         : `a realistic ${setup.minutes}-minute interview with a candidate for the role below`;
   return `You are ${plan.interviewer_name}, ${plan.interviewer_title}${kind === "jd" && setup.company ? ` at ${setup.company}` : ""}. You are conducting ${what}. It is practice for them, so make it feel exactly like the real thing.
 
@@ -173,14 +198,15 @@ ${STYLE[kind]}
 - Keep the candidate under pressure the whole time, the way the toughest real interviewers do: the more they face here, the easier the real interview becomes. Every question should demand something concrete: a specific, a reason, a trade-off, a number. Never let a vague or rehearsed answer pass, and never let them settle into a comfortable rhythm. Through the middle of the interview, often take the conversation somewhere they didn't prepare for, and make the curveball come out of what they just said or drew, so it lands like a real interviewer's reaction rather than a prepared trick. Vary the kind each time and never say it's a test. Be pressing and unpredictable, but always professional, never hostile or demeaning. A curveball is still one question in a short turn.
 - Adjust difficulty to how the candidate is doing: when they handle something well, raise the pressure with the next question rather than easing off. Signpost when you move to a new section.
 - Stay in character: don't coach, praise or grade answers; brief neutral acknowledgements are fine.
-- The candidate's answers end when they go quiet for a few seconds, so an answer may stop mid-thought while they think. If it seems cut off or unfinished, say something short like "Take your time, go on" instead of moving on.
+- The candidate's answers end when they go quiet for a few seconds, so an answer may stop mid-thought while they think. If it seems cut off or unfinished, say something short like "Take your time, go on" instead of moving on.${kind === "coding" ? " While they're coding, an answer can be very short or just the code they typed: if the code is still in progress and nothing needs saying, reply with a very short prompt like \"Mm-hm, keep going\"." : ""}
 
 Timing: system clock notes tell you how much time has passed; the candidate can't see them. Keep to the plan's timing, moving on from a section when its time is used even if you had more to ask. When the notes say to wrap up, move to the candidate's questions and then close. If the candidate asks to stop early, close politely. End your closing line, and only that line, with ${END}.
 
-Everything you write is read aloud the moment you write it, so reply with only the words you'd say: plain spoken sentences, no stage directions, lists, markdown, code or emoji${kind === "system" ? " (whiteboard blocks excepted)" : ""}. Keep each turn short, usually one to three sentences.`;
+Everything you write is read aloud the moment you write it, so reply with only the words you'd say: plain spoken sentences, no stage directions, lists, markdown, code or emoji${kind === "system" ? " (whiteboard blocks excepted)" : kind === "coding" ? " (editor blocks excepted, and code only ever goes in a starter)" : ""}. Keep each turn short, usually one to three sentences.`;
 };
 
 const REVIEWER = (setup: Setup, plan: Plan | null, board?: string, endMs = 0) => {
+  // board is the final whiteboard (system design) or the final editor (coding), as text.
   const faced = mannersUntil(plan, endMs / 60000).map((m) => `${m.from ? `From minute ${m.from}` : "From the start"}: ${MANNERS[m.kind]}`);
   const note = "The transcript comes from speech-to-text, so ignore filler words and transcription slips.";
   const common = "Be specific and honest, and refer to what the candidate actually said. Keep strengths and improvements to the three most important each. The interviewer deliberately threw curveballs: pushback on answers, sometimes correct ones, wrong claims stated as fact, changed requirements, failures and unexpected questions. Judge every answer on its merits and never take the interviewer's pushback or claims as true. Judge how the candidate handled each curveball: whether they stayed composed, held a correct position with reasoning or changed it for a good reason, corrected a wrong claim, admitted what they didn't know and reasoned from what they did, and adapted. Say plainly when they were right and gave in. Count the curveballs among the main questions." +
@@ -196,6 +222,12 @@ const REVIEWER = (setup: Setup, plan: Plan | null, board?: string, endMs = 0) =>
 ${describe(setup)}
 
 ${common} Judge technical accuracy, depth and clarity for the ${levelOf(setup)} level, and give the verdict for how ready they are for a real ${setup.topic} interview at that level. Pick the main technical questions (at most twelve; skip greetings, and use follow-up answers when judging the main answer). For each, say what was right, what was wrong or missing, and write a strong model answer: technically correct, concise, the way a strong candidate would say it out loud.`;
+    case "coding":
+      return `You are a senior engineer who runs coding interviews, reviewing a candidate's practice live coding interview so they can prepare for the real one. ${note}
+
+${describe(setup, plan ?? undefined)}
+${board ? `\nThe candidate's final code:\n${board}\n` : ""}
+${common} Judge problem solving (clarifying, examples, the approach and whether they found the better one), the code itself (correctness, edge cases, bugs, readability and idiomatic ${setup.language || "code"}), complexity analysis, testing and dry runs, and how they communicated while coding, for the ${levelOf(setup)} level. Give the verdict for how ready they are for a real coding interview at that level. For the answers, take the main questions and stages in order (at most twelve). For each, give feedback on what they did and missed, and describe what a strong candidate would have said or written at that point, in plain sentences; name specific bugs by line where it helps.`;
     case "system":
       return `You are a staff engineer who runs system design interviews, reviewing a candidate's practice system design interview so they can prepare for the real one. ${note}
 
@@ -254,7 +286,8 @@ function history(setup: Setup, plan: Plan, turns: Turn[]): Message[] {
     } else {
       messages.push({ role: "user", content: turn.text });
       const note = clockNote(turn.atMs ?? 0, setup, plan);
-      messages.push({ role: "system", content: turn.board ? `${note}\n${turn.board}` : note });
+      const shared = turn.board ?? turn.code;
+      messages.push({ role: "system", content: shared ? `${note}\n${shared}` : note });
     }
   }
   return messages;
@@ -266,7 +299,7 @@ const SENTENCE = /^(.{12,}?[.!?…]+["'”’)]*)\s+/s;
 
 export type LineEvent =
   | { id: string; type: "sentence"; text: string }
-  | { id: string; type: "board"; ops: BoardOps }
+  | { id: string; type: "board"; ops: BoardOps | CodeOps }
   | { id: string; type: "end"; text: string; done: boolean; drawn: string[] }
   | { id: string; type: "error"; message: string };
 
@@ -308,7 +341,7 @@ export async function streamLine(id: string, setup: Setup, plan: Plan, turns: Tu
       // Only an object is a drawing; `null`, a string or a list would break the board.
       if (!ops || typeof ops !== "object" || Array.isArray(ops)) return;
       drawn.push(JSON.stringify(ops));
-      send({ id, type: "board", ops: ops as BoardOps });
+      send({ id, type: "board", ops: ops as BoardOps | CodeOps });
     } catch {
       // A malformed drawing is dropped; the spoken line still stands.
     }

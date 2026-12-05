@@ -1,7 +1,9 @@
 import { describeBoard } from "../core/board";
+import { describeCode, emptyCode, type CodeOps } from "../core/code";
 import { DEFAULT_VOICES, KEY_NAMES, MODEL_PRESETS } from "../core/providers";
 import { createBoard } from "./board";
-import type { Feedback, Kind, KeyName, LlmProvider, Plan, Session, SettingsView, Setup, TtsProvider, Turn } from "../preload";
+import { createCodePad, LANGUAGES } from "./code";
+import type { BoardOps, Feedback, Kind, UpdateState, KeyName, LlmProvider, Plan, Session, SettingsView, Setup, TtsProvider, Turn } from "../preload";
 
 // The practice app: home → setup → a spoken interview with Claude → feedback. Settings holds the keys.
 
@@ -36,13 +38,14 @@ const VERDICT: Record<Feedback["verdict"], string> = {
 // Position on the readiness meter, 1 to 4.
 const VERDICT_LEVEL: Record<Feedback["verdict"], number> = { "needs work": 1, "getting there": 2, ready: 3, strong: 4 };
 
-const KIND_NAME: Record<Kind, string> = { jd: "Job", tech: "Technical", system: "System design" };
+const KIND_NAME: Record<Kind, string> = { jd: "Job", tech: "Technical", system: "System design", coding: "Coding" };
 
 const when = (ms: number) =>
   new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 function title(setup: Setup, plan?: Plan | null) {
   if (setup.kind === "tech") return `${setup.topic} interview`;
+  if (setup.kind === "coding") return `${setup.language ?? "Coding"} coding interview`;
   if (setup.kind === "system") {
     const problem = plan?.problem || setup.problem;
     return problem ? `System design · ${problem.replace(/^design (an? )?/i, "").replace(/\.$/, "")}` : "System design interview";
@@ -121,7 +124,15 @@ const SETUP_TITLE: Record<Kind, string> = {
   jd: "Interview for a job",
   tech: "Technical interview",
   system: "System design interview",
+  coding: "Coding interview",
 };
+
+const PROBLEM_PLACEHOLDER: Partial<Record<Kind, string>> = {
+  system: "e.g. Design a URL shortener. Leave blank and the interviewer picks one",
+  coding: "e.g. Merge overlapping intervals. Leave blank and the interviewer picks one",
+};
+
+field("language").replaceChildren(...LANGUAGES.map((name) => new Option(name, name)));
 
 function newInterview(kind: Kind, prefill: Setup | null = lastSetup[kind] ?? null) {
   setError($("setup-error"), null);
@@ -132,10 +143,11 @@ function newInterview(kind: Kind, prefill: Setup | null = lastSetup[kind] ?? nul
   const jdField = $("jd-field");
   const jd = field("jobDescription") as unknown as HTMLTextAreaElement;
   if (kind === "jd") setupForm.querySelector(".heading")!.after(jdField);
-  else setupForm.querySelector(`[data-for="${kind}"]`)!.after(jdField);
+  else (kind === "tech" ? field("topic") : field("problem")).closest("label")!.after(jdField);
   $("jd-optional").hidden = kind === "jd";
   jd.rows = kind === "jd" ? 7 : 4;
   jd.placeholder = kind === "jd" ? "Paste the posting here" : "Paste a posting to tailor the questions to that role";
+  field("problem").placeholder = PROBLEM_PLACEHOLDER[kind] ?? "";
   if (prefill) {
     field("role").value = prefill.role;
     field("company").value = prefill.company;
@@ -144,10 +156,11 @@ function newInterview(kind: Kind, prefill: Setup | null = lastSetup[kind] ?? nul
     field("problem").value = prefill.problem ?? "";
     field("focus").value = prefill.focus ?? "mixed";
     field("level").value = prefill.level ?? "mid";
+    if (prefill.language) field("language").value = prefill.language;
     field("minutes").value = String(prefill.minutes);
   }
   show("setup");
-  const first = { jd: "jobDescription", tech: "topic", system: "problem" }[kind];
+  const first = { jd: "jobDescription", tech: "topic", system: "problem", coding: "problem" }[kind];
   field(first).focus();
 }
 
@@ -162,7 +175,8 @@ setupForm.addEventListener("submit", async (event) => {
     jobDescription: value("jobDescription"),
     focus: (value("focus") || "mixed") as Setup["focus"],
     topic: kind === "tech" ? value("topic") : undefined,
-    problem: kind === "system" ? value("problem") || undefined : undefined,
+    problem: kind === "system" || kind === "coding" ? value("problem") || undefined : undefined,
+    language: kind === "coding" ? value("language") || "Python" : undefined,
     level: kind === "jd" ? undefined : ((value("level") || "mid") as Setup["level"]),
     minutes: Number(value("minutes") || 45),
   };
@@ -305,13 +319,32 @@ const board = createBoard($("board"), {
   },
 });
 
+// ── The editor (coding only) ──
+// Like the whiteboard: typing counts as still answering, and the interviewer reads the code with each answer.
+const codePad = createCodePad($("code"), {
+  onChange(next) {
+    if (!session || session.setup.kind !== "coding") return;
+    session.code = next;
+    clearTimeout(boardSave);
+    const s = session;
+    boardSave = window.setTimeout(() => api.sessions.save(s), 800);
+  },
+  onActivity() {
+    if (phase === "listening") lastVoice = performance.now();
+  },
+});
+
 function enterInterview(s: Session, settings: SettingsView) {
   run++;
   session = s;
   const drawing = s.setup.kind === "system";
-  interviewScreen.toggleAttribute("data-board", drawing);
+  const coding = s.setup.kind === "coding";
+  // The whiteboard and the editor share a layout: the workspace on the left, the interviewer on the right.
+  interviewScreen.toggleAttribute("data-board", drawing || coding);
   $("board").hidden = !drawing;
+  $("code").hidden = !coding;
   if (drawing) board.load(s.board);
+  if (coding) codePad.load((s.code ??= emptyCode(s.setup.language)));
   typing = settings.stt === "typing";
   clockBase = s.elapsedMs;
   clockSince = null;
@@ -341,6 +374,9 @@ async function prepare() {
   try {
     s.plan = await api.interview.plan(s.setup);
     if (current !== run) return;
+    // A coding problem goes up beside the editor before the interviewer says a word.
+    if (s.setup.kind === "coding" && s.plan.problem && !s.code?.notes.length)
+      codePad.load((s.code = { ...(s.code ?? emptyCode(s.setup.language)), notes: [s.plan.problem] }));
     await api.sessions.save(s);
     runClock(true);
     interviewerTurn();
@@ -394,7 +430,8 @@ function interviewerTurn() {
     };
     if (event.type === "board") {
       started();
-      board.apply(event.ops);
+      if (s.setup.kind === "coding") codePad.apply(event.ops as CodeOps);
+      else board.apply(event.ops as BoardOps);
       return;
     }
     if (event.type === "sentence") {
@@ -461,7 +498,7 @@ function stopAudio() {
 // only the last few seconds still need transcribing.
 //
 // Going quiet to think shouldn't hand the turn over for good: until the interviewer's first sentence
-// arrives the mic stays open, and if the candidate starts talking again the reply is cancelled and the
+// arrives the mic stays open, and if the candidate starts talking again the reply is canceled and the
 // new speech is added to the same answer. Never while the interviewer speaks, so its voice can't
 // interrupt itself.
 
@@ -470,7 +507,8 @@ const PAUSE_MS = 600; // A pause this long closes a chunk…
 const MIN_CHUNK_MS = 2000; // …once the chunk is at least this long.
 const RESUME_MS = 250; // Speech this long after the answer ended means the candidate is still going.
 // This much silence after speaking ends the answer. System design answers have longer thinking pauses.
-const endMs = () => (session?.setup.kind === "system" ? 3500 : 2600);
+// Coding answers have the longest: the candidate is often typing and thinking at once.
+const endMs = () => (session?.setup.kind === "coding" ? 4500 : session?.setup.kind === "system" ? 3500 : 2600);
 
 type Chunk = { blob: Blob; text: Promise<string> };
 type Take = { stop(keep: boolean): Promise<void> };
@@ -535,7 +573,8 @@ async function listen(note?: string) {
   if (note) stateText.textContent = note;
   if (typing) {
     typedInput.value = "";
-    typedInput.focus();
+    // Don't pull the candidate out of the editor mid-line.
+    if (!codePad.focused()) typedInput.focus();
     return;
   }
   try {
@@ -655,7 +694,8 @@ async function collect() {
     carried = "";
     if (!text) {
       stopMeter();
-      return listen("Sorry, I didn't catch that");
+      // While coding, a "pause" is often just keyboard noise: keep listening without a fuss.
+      return listen(session?.setup.kind === "coding" ? undefined : "Sorry, I didn't catch that");
     }
     answer(text);
   } catch (error) {
@@ -670,7 +710,7 @@ async function collect() {
 function answer(text: string) {
   const s = session!;
   // A snapshot of the whiteboard goes with each answer, so the interviewer sees what was drawn by then.
-  const drawing = s.setup.kind === "system" ? { board: describeBoard(s.board) } : {};
+  const drawing = s.setup.kind === "system" ? { board: describeBoard(s.board) } : s.setup.kind === "coding" ? { code: describeCode(s.code) } : {};
   s.turns.push({ speaker: "candidate", text, atMs: elapsed(), ...drawing });
   lineText.textContent = "";
   interviewerTurn();
@@ -720,11 +760,13 @@ async function review(s: Session) {
   const current = ++run;
   interviewScreen.removeAttribute("data-board");
   $("board").hidden = true;
+  $("code").hidden = true;
   show("interview");
   lineText.textContent = "";
   setPhase("reviewing");
   try {
-    const feedback = await api.interview.review(s.setup, s.plan, s.turns, s.setup.kind === "system" ? describeBoard(s.board) : undefined);
+    const shared = s.setup.kind === "system" ? describeBoard(s.board) : s.setup.kind === "coding" ? describeCode(s.code) : undefined;
+    const feedback = await api.interview.review(s.setup, s.plan, s.turns, shared);
     if (current !== run) return;
     s.feedback = feedback;
     await api.sessions.save(s);
@@ -761,6 +803,7 @@ typedInput.addEventListener("keydown", (e) => {
 
 let shown: Session | null = null;
 const feedbackBoard = createBoard($("fb-board"), { readOnly: true });
+const feedbackCode = createCodePad($("fb-code"), { readOnly: true });
 
 function showFeedback(s: Session) {
   shown = s;
@@ -780,6 +823,9 @@ function showFeedback(s: Session) {
   const drew = !!s.board?.nodes.length;
   $("fb-board-section").hidden = !drew;
   if (drew) requestAnimationFrame(() => feedbackBoard.load(s.board));
+  const coded = !!s.code?.text.trim();
+  $("fb-code-section").hidden = !coded;
+  if (coded) feedbackCode.load(s.code);
   $("fb-answers").replaceChildren(
     ...(fb?.answers ?? []).map((a) => {
       const item = document.createElement("li");
@@ -802,7 +848,7 @@ function showFeedback(s: Session) {
       return item;
     }),
   );
-  action("again").textContent = fb ? "Practise this again" : "Get feedback";
+  action("again").textContent = fb ? "Practice this again" : "Get feedback";
   show("feedback");
 }
 
@@ -959,5 +1005,26 @@ for (const pick of app.querySelectorAll<HTMLButtonElement>("[data-kind-pick]"))
   pick.addEventListener("click", () => newInterview(pick.dataset.kindPick as Kind));
 action("settings").addEventListener("click", () => openSettings());
 for (const back of app.querySelectorAll<HTMLButtonElement>('[data-action="home"]')) back.addEventListener("click", home);
+
+// ───────────────────────── Updates ─────────────────────────
+
+function renderUpdate(state: UpdateState) {
+  const box = $("update");
+  box.hidden = state.status === "none";
+  if (state.status === "none") return;
+  $("update-text").textContent =
+    state.status === "ready"
+      ? `KrackLoop ${state.version} is ready.`
+      : state.status === "downloading"
+        ? `Downloading KrackLoop ${state.version}…`
+        : `KrackLoop ${state.version} is available.`;
+  const button = $("update-action");
+  button.hidden = state.status === "downloading";
+  button.textContent = state.status === "ready" ? "Restart to update" : "Download";
+}
+
+api.updates.onChange(renderUpdate);
+api.updates.state().then(renderUpdate, () => {});
+$("update-action").addEventListener("click", () => api.updates.install());
 
 export const startPractice = home;

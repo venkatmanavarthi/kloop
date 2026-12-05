@@ -1,8 +1,8 @@
 {
   "name": "krackloop",
   "productName": "KrackLoop",
-  "version": "0.1.0",
-  "description": "Voice-based AI mock interviewer for software engineers: system design, technical and behavioural rounds.",
+  "version": "0.2.0",
+  "description": "Voice-based AI mock interviewer for software engineers: system design, technical and behavioral rounds.",
   "license": "MIT",
   "homepage": "https://github.com/venkatmanavarthi/kloop",
   "repository": "github:venkatmanavarthi/kloop",
@@ -25,12 +25,20 @@
     "@types/bun": "^1.4.4",
     "electron": "^45.0.0",
     "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
     "typescript": "^7.0.2",
     "zod": "^4.6.7"
   },
   "build": {
     "appId": "com.krackloop.app",
     "productName": "KrackLoop",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "venkatmanavarthi",
+        "repo": "kloop"
+      }
+    ],
     "directories": {
       "output": "release"
     },

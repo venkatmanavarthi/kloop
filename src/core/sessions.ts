@@ -1,14 +1,16 @@
 import type { Board } from "./board";
+import type { CodePad } from "./code";
 import { platform } from "./platform";
 
 export type Focus = "mixed" | "behavioral" | "technical";
 // jd: an interview for a specific posting. tech: a deep technical interview on one technology.
-// system: a system design interview.
-export type Kind = "jd" | "tech" | "system";
+// system: a system design interview. coding: a live coding interview in a shared editor.
+export type Kind = "jd" | "tech" | "system" | "coding";
 export type Level = "junior" | "mid" | "senior" | "staff";
 
 // What the candidate is preparing for. jd needs a role or a job description, tech a topic;
-// system's problem is optional (the interviewer picks one). Sessions saved before kinds existed have none: they're jd.
+// system's and coding's problem is optional (the interviewer picks one); coding has a language.
+// Sessions saved before kinds existed have none: they're jd.
 export type Setup = {
   kind?: Kind;
   role: string;
@@ -18,19 +20,21 @@ export type Setup = {
   topic?: string;
   level?: Level;
   problem?: string;
+  language?: string;
   minutes: number;
 };
 
 // atMs: interview-clock time when the candidate finished this answer (candidate turns only).
 // board: the whiteboard as text at that moment (system design only), so the interviewer sees what was drawn.
-// drawn: the interviewer's whiteboard blocks (JSON), kept out of `text` so they're never shown or spoken.
-export type Turn = { speaker: "interviewer" | "candidate"; text: string; atMs?: number; board?: string; drawn?: string[] };
+// code: the shared editor as text at that moment (coding only), so the interviewer reads the code as it was.
+// drawn: the interviewer's whiteboard or editor blocks (JSON), kept out of `text` so they're never shown or spoken.
+export type Turn = { speaker: "interviewer" | "candidate"; text: string; atMs?: number; board?: string; code?: string; drawn?: string[] };
 
 // Drafted once at the start, so the interview has a real structure and timing.
 export type Plan = {
   interviewer_name: string;
   interviewer_title: string;
-  // System design only: the problem as the interviewer poses it, kept so a resumed interview keeps it.
+  // System design and coding only: the problem as the interviewer poses it, kept so a resumed interview keeps it.
   problem?: string;
   // The kinds of interviewer for this interview (keys of MANNERS in interviewer.ts) and the minute each takes over, picked at random.
   manners?: { from: number; kind: string }[];
@@ -57,6 +61,8 @@ export type Session = {
   elapsedMs: number;
   // System design only: the shared whiteboard.
   board?: Board;
+  // Coding only: the shared editor.
+  code?: CodePad;
   endedAt: number | null;
   feedback: Feedback | null;
 };

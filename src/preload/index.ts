@@ -2,11 +2,13 @@ import { contextBridge, ipcRenderer } from "electron";
 import type { Feedback, Plan, Session, Setup, Turn } from "../core/sessions";
 import type { LineEvent } from "../core/interviewer";
 import type { KeyName, Settings, SettingsView } from "../core/settings";
+import type { UpdateState } from "../main/updater";
 
 export type { Feedback, Focus, Kind, Level, Plan, Session, Setup, Turn, Verdict } from "../core/sessions";
 export type { LineEvent } from "../core/interviewer";
 export type { Board, BoardEdge, BoardNode, BoardOps } from "../core/board";
 export type { KeyName, LlmProvider, SettingsView, SttProvider, TtsProvider } from "../core/settings";
+export type { UpdateState } from "../main/updater";
 
 export type ScreenStatus = "not-determined" | "granted" | "denied" | "restricted" | "unknown";
 export type OnboardingState = { platform: string; completed: boolean; step: string | null };
@@ -80,6 +82,14 @@ const api = {
     speak: (text: string): Promise<{ data: Uint8Array<ArrayBuffer>; mime: string } | null> => ipcRenderer.invoke("speech:speak", text),
   },
   relaunch: (): Promise<void> => ipcRenderer.invoke("app:relaunch"),
+  // New versions of the desktop app: install() restarts into a downloaded update, or opens the download page on macOS.
+  updates: {
+    state: (): Promise<UpdateState> => ipcRenderer.invoke("updates:state"),
+    onChange: (callback: (state: UpdateState) => void) => {
+      ipcRenderer.on("updates:state", (_e, state: UpdateState) => callback(state));
+    },
+    install: (): Promise<void> => ipcRenderer.invoke("updates:install"),
+  },
 };
 
 export type Api = typeof api;

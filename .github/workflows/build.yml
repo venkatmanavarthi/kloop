@@ -4,6 +4,7 @@
 #    platform is built and published as that release.
 #  - Actions → Build app → Run workflow: pick the platforms; with "Publish a release" ticked (the
 #    default, and only with all platforms) the installers are published for package.json's version.
+# The release also carries latest*.yml and .blockmap files: the installed app reads them to update itself.
 # Installers are also attached to the run as artifacts. They are unsigned, so macOS and Windows will
 # warn on first open until code signing is set up.
 name: Build app
@@ -90,6 +91,8 @@ jobs:
             release/*.exe
             release/*.AppImage
             release/*.deb
+            release/*.blockmap
+            release/latest*.yml
           if-no-files-found: error
           retention-days: 14
 

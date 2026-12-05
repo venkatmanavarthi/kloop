@@ -6,7 +6,7 @@
 
 <p align="center">
   An open-source, voice-based AI mock interviewer for software engineers.<br />
-  Rehearse system design, technical and behavioural rounds out loud, then get feedback you can act on.
+  Rehearse system design, technical and behavioral rounds out loud, then get feedback you can act on.
 </p>
 
 <p align="center">
@@ -34,13 +34,16 @@ to work on.
 
 ## Features
 
-- **Three kinds of round**
+- **Four kinds of round**
   - **System design:** design a URL shortener, a feed or a payments service out loud on a shared
     whiteboard. Sketch boxes and arrows; the interviewer adds constraints, highlights weak spots and
     draws on the board too.
+  - **Coding:** solve a problem live in a shared editor while you talk it through. The interviewer
+    reads your code as you write it, pins comments to lines it wants to ask about, and adds
+    constraints and test cases beside the problem. JavaScript runs right in the app.
   - **Technical deep-dive:** a round on one technology (Postgres, Kubernetes, React, Go…), pitched
     at your level from junior to staff, that keeps digging until it finds the edge of what you know.
-  - **From a job posting:** paste the description and get the mix of technical and behavioural
+  - **From a job posting:** paste the description and get the mix of technical and behavioral
     questions that team would actually ask.
 - **Hands-free and real-length.** 15 to 45 minutes, voice in and voice out, paced against a clock
   like a real loop. Prefer typing? Turn speech off.
@@ -53,7 +56,9 @@ to work on.
 - **Private by design.** API keys are encrypted with your system keychain and sent only to their
   own provider. Interviews are saved on your machine, and you can pick up an unfinished one later.
 - **Desktop and iPhone.** An Electron app for macOS, Windows and Linux, and a native SwiftUI app
-  for iPhone and iPad, in [TestFlight beta](https://testflight.apple.com/join/Tb3CHZpR).
+  for iPhone and iPad, in [TestFlight beta](https://testflight.apple.com/join/Tb3CHZpR). The coding
+  round is desktop only for now. The desktop app keeps itself up to date (on macOS it tells you when
+  a new version is out).
 
 ## How it works
 
@@ -63,6 +68,8 @@ to work on.
 | Interviewer | `src/core/interviewer.ts` | Streams the model's next line against the plan and the clock |
 | Voice | `src/core/speech.ts`, `src/renderer/practice.ts` | Text-to-speech out; microphone in, with silence detection to end each answer, then transcription |
 | Whiteboard | `src/core/board.ts` | Shared board state; the interviewer edits it through JSON tags in its replies |
+| Code editor | `src/core/code.ts`, `src/renderer/code.ts` | The coding round's shared editor; the interviewer reads it with every answer and comments on lines |
+| Updates | `src/main/updater.ts` | Checks GitHub releases; installs updates on Windows and Linux, links to the download on macOS |
 | Reviewer | `src/core/interviewer.ts` | Grades the transcript (and the board) into a verdict, strengths, gaps and stronger answers |
 | Providers | `src/core/models.ts`, `src/core/providers.ts` | One streaming and structured-output interface over Claude, OpenAI-compatible APIs and Ollama |
 | Desktop app | `src/main`, `src/renderer` | Electron + TypeScript, built with Bun |
