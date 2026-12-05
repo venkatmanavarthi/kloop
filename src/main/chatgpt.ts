@@ -129,7 +129,7 @@ function cancelPending() {
   if (!pending) return;
   clearTimeout(pending.timer);
   pending.server.close();
-  pending.reject(new Error("Sign-in was cancelled."));
+  pending.reject(new Error("Sign-in was canceled."));
   pending = null;
 }
 
@@ -205,7 +205,7 @@ export async function signIn(): Promise<ChatGptStatus> {
         return; // Not ours: keep waiting for the real callback.
       }
       const error = url.searchParams.get("error");
-      if (error) return finish(new Error(error === "access_denied" ? "Sign-in was cancelled." : `ChatGPT sign-in failed: ${error}`), "Sign-in didn't finish. You can close this tab.");
+      if (error) return finish(new Error(error === "access_denied" ? "Sign-in was canceled." : `ChatGPT sign-in failed: ${error}`), "Sign-in didn't finish. You can close this tab.");
       const code = url.searchParams.get("code");
       const issued = url.searchParams.get("client_id");
       if (!code) return finish(new Error("ChatGPT sign-in didn't return a code. Try again."), "Sign-in didn't finish. You can close this tab.");

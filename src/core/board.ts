@@ -39,7 +39,7 @@ export function describeBoard(board: Board | undefined): string {
   const lines = ["Whiteboard now:"];
   if (boxes.length) lines.push(`Boxes: ${boxes.map((n) => `${name(n.id)}${who(n.by)}`).join("; ")}`);
   if (board.edges.length)
-    lines.push(`Arrows: ${board.edges.map((e) => `${name(e.from)} → ${name(e.to)}${e.label ? ` labelled "${e.label}"` : ""}${who(e.by)}`).join("; ")}`);
+    lines.push(`Arrows: ${board.edges.map((e) => `${name(e.from)} → ${name(e.to)}${e.label ? ` labeled "${e.label}"` : ""}${who(e.by)}`).join("; ")}`);
   if (notes.length) lines.push(`Notes: ${notes.map((n) => `${name(n.id)}${who(n.by)}`).join("; ")}`);
   return lines.join("\n");
 }

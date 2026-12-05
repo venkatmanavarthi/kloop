@@ -124,8 +124,8 @@ struct BoardView: View {
 
         for edge in model.board.edges {
             guard let from = model.node(edge.from), let to = model.node(edge.to) else { continue }
-            let a = t.screen(BoardMetrics.edgePoint(from, toward: BoardMetrics.centre(to)))
-            let b = t.screen(BoardMetrics.edgePoint(to, toward: BoardMetrics.centre(from)))
+            let a = t.screen(BoardMetrics.edgePoint(from, toward: BoardMetrics.center(to)))
+            let b = t.screen(BoardMetrics.edgePoint(to, toward: BoardMetrics.center(from)))
             let selected = model.selection == .edge(edge.id)
             let color = selected ? Color.white : edge.by == .interviewer ? Theme.info : Palette.lineColor
             arrow(&context, from: a, to: b, color: color, width: (selected ? 2.5 : 1.5) * s, dashed: false)

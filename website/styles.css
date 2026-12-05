@@ -322,7 +322,7 @@ a:focus-visible {
 /* Phones: the screenshots are wide desktop windows, so crop each to the part that matters
    instead of shrinking the whole window to an unreadable strip. */
 @media (max-width: 600px) {
-  /* The fade-to-centre mask is too narrow on a tall screen, so dots ran through the text. */
+  /* The fade-to-center mask is too narrow on a tall screen, so dots ran through the text. */
   .blanket {
     -webkit-mask-image: linear-gradient(#0006, #0002 40%, #0002 70%, #0006);
     mask-image: linear-gradient(#0006, #0002 40%, #0002 70%, #0006);
@@ -345,7 +345,7 @@ a:focus-visible {
     font-size: 16px;
   }
 
-  /* Each app screen keeps its content in a centred column. */
+  /* Each app screen keeps its content in a centered column. */
   .gallery .shot img {
     aspect-ratio: 1;
     object-fit: cover;

@@ -78,7 +78,7 @@ final class BoardModel: ObservableObject {
 
     // MARK: The candidate draws
 
-    /// Places a box or note centred on `point`, ready to be named.
+    /// Places a box or note centered on `point`, ready to be named.
     func place(_ kind: NodeKind, at point: CGPoint) -> String {
         let created = addNode(kind, point.x - BoardMetrics.width(kind) / 2, point.y - 26, "", .candidate)
         selection = .node(created.id)
@@ -148,8 +148,8 @@ final class BoardModel: ObservableObject {
     func edgeAt(_ p: CGPoint) -> String? {
         for e in board.edges.reversed() {
             guard let from = node(e.from), let to = node(e.to) else { continue }
-            let a = BoardMetrics.edgePoint(from, toward: BoardMetrics.centre(to))
-            let b = BoardMetrics.edgePoint(to, toward: BoardMetrics.centre(from))
+            let a = BoardMetrics.edgePoint(from, toward: BoardMetrics.center(to))
+            let b = BoardMetrics.edgePoint(to, toward: BoardMetrics.center(from))
             if distance(p, a, b) < 14 { return e.id }
         }
         return nil

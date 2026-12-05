@@ -3,7 +3,7 @@ import UIKit
 
 // A spoken interview: the interviewer's lines stream in and are voiced sentence by sentence, the
 // candidate answers out loud (or types), the clock runs, and at the end the whole thing is reviewed.
-// The same behaviour as the desktop app's src/renderer/practice.ts.
+// The same behavior as the desktop app's src/renderer/practice.ts.
 
 enum Phase: Equatable { case preparing, thinking, speaking, listening, transcribing, reviewing, error }
 
@@ -257,7 +257,7 @@ final class InterviewController: ObservableObject {
     // only the last few seconds still need transcribing.
     //
     // Going quiet to think shouldn't hand the turn over for good: until the interviewer's first sentence
-    // arrives the mic stays open, and if the candidate starts talking again the reply is cancelled and the
+    // arrives the mic stays open, and if the candidate starts talking again the reply is canceled and the
     // new speech is added to the same answer. Never while the interviewer speaks, so its voice can't
     // interrupt itself.
 

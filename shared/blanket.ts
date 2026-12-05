@@ -74,7 +74,7 @@ export function startBlanket(canvas: HTMLCanvasElement) {
     raf = requestAnimationFrame(draw);
   }
 
-  // Don't spend frames while the window is hidden or minimised.
+  // Don't spend frames while the window is hidden or minimized.
   function onVisibility() {
     if (document.visibilityState === "visible") redraw();
     else cancelAnimationFrame(raf);

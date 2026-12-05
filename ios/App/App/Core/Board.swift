@@ -58,7 +58,7 @@ func describeBoard(_ board: Board?) -> String {
     if !boxes.isEmpty { lines.append("Boxes: " + boxes.map { "\(name($0.id))\(who($0.by))" }.joined(separator: "; ")) }
     if !board.edges.isEmpty {
         lines.append("Arrows: " + board.edges.map { e in
-            "\(name(e.from)) → \(name(e.to))\(e.label.isEmpty ? "" : " labelled \"\(e.label)\"")\(who(e.by))"
+            "\(name(e.from)) → \(name(e.to))\(e.label.isEmpty ? "" : " labeled \"\(e.label)\"")\(who(e.by))"
         }.joined(separator: "; "))
     }
     if !notes.isEmpty { lines.append("Notes: " + notes.map { "\(name($0.id))\(who($0.by))" }.joined(separator: "; ")) }
@@ -129,15 +129,15 @@ enum BoardMetrics {
         return (width(node.kind), max(52, pad * 2 + Double(lines.count) * line), lines)
     }
 
-    static func centre(_ node: BoardNode) -> CGPoint {
+    static func center(_ node: BoardNode) -> CGPoint {
         let s = size(node)
         return CGPoint(x: node.x + s.w / 2, y: node.y + s.h / 2)
     }
 
-    /// Where the line from a box's centre towards `target` leaves the box.
+    /// Where the line from a box's center towards `target` leaves the box.
     static func edgePoint(_ node: BoardNode, toward target: CGPoint) -> CGPoint {
         let s = size(node)
-        let c = centre(node)
+        let c = center(node)
         let dx = target.x - c.x
         let dy = target.y - c.y
         if dx == 0 && dy == 0 { return c }

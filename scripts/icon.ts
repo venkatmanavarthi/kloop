@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const FG = "#f5f5f5";
-const GREY = "#8a8a8a";
+const GRAY = "#8a8a8a";
 const BODY = "#141414";
 const EDGE = "#262626";
 
@@ -64,7 +64,7 @@ function svg(design: number, px: number, bleed = false) {
   const frags = small
     ? [[mid, 0.9, 0.9]]
     : [[mid - gap * 0.18, 0.9, 0.85], [mid + gap * 0.12, 1.7, 0.6], [mid + gap * 0.3, 0.35, 0.7]];
-  for (const [deg, out, k] of frags) put(outer + out! * pitch, deg!, d * k!, GREY, 1);
+  for (const [deg, out, k] of frags) put(outer + out! * pitch, deg!, d * k!, GRAY, 1);
 
   if (bleed) {
     const k = S / body;

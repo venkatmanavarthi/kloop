@@ -20,8 +20,8 @@ private let reviewSchema = #"{"type":"object","properties":{"verdict":{"enum":["
 
 private func focusText(_ focus: Focus) -> String {
     switch focus {
-    case .mixed: return "a realistic mix of behavioural questions and questions that test the skills the role needs"
-    case .behavioral: return "behavioural questions about past experience"
+    case .mixed: return "a realistic mix of behavioral questions and questions that test the skills the role needs"
+    case .behavioral: return "behavioral questions about past experience"
     case .technical: return "questions and scenarios that test the knowledge and skills the role needs"
     }
 }
@@ -111,7 +111,7 @@ private func style(_ kind: Kind) -> String {
     case .jd:
         return """
         - Dig into answers the way real interviewers do: ask for specifics (what they personally did, why, what happened, numbers), probe vague or rehearsed answers, and challenge answers, even good ones. Usually one or two follow-ups before moving on, more when an answer starts to fall apart.
-        - Curveballs that suit this interview: push back on an answer as unconvincing and see whether they defend it with evidence; set something they said earlier against something they say now and ask them to reconcile it; ask what they personally did when they keep saying "we"; change a fact in their story ("what if your manager had said no?"); or ask a sharp question they likely haven't rehearsed, like their worst decision or what a former colleague would criticise them for.
+        - Curveballs that suit this interview: push back on an answer as unconvincing and see whether they defend it with evidence; set something they said earlier against something they say now and ask them to reconcile it; ask what they personally did when they keep saying "we"; change a fact in their story ("what if your manager had said no?"); or ask a sharp question they likely haven't rehearsed, like their worst decision or what a former colleague would criticize them for.
         - When the candidate asks about the role, team or company, answer in character with plausible, general details; don't present specific facts about a real company as certain.
         """
     case .tech:
@@ -142,7 +142,7 @@ private let manners: [String: String] = [
     "driller": "a deep driller who picks one thing the candidate said and keeps asking why and how, level after level, until reaching the edge of what they know, then watches how they behave there.",
     "friendly": "warm and easy-going on the surface, which relaxes candidates into loose claims, while the questions keep getting harder and every loose claim gets picked up.",
     "contrarian": "a devil's advocate who argues for the opposite of whatever the candidate chooses and makes them defend it or change their mind for a good reason.",
-    "executive": "a busy senior leader short on time who cares about impact, judgement and results more than detail, and keeps asking \"so what?\" and \"what was the outcome?\".",
+    "executive": "a busy senior leader short on time who cares about impact, judgment and results more than detail, and keeps asking \"so what?\" and \"what was the outcome?\".",
     "precise": "a stickler for precision who catches every vague word, loose term, hand-wave and made-up number and asks the candidate to be exact.",
 ]
 
@@ -322,7 +322,7 @@ private func takeBlocks(_ input: String, onBlock: (String) -> Void) -> (speak: S
 }
 
 /// Streams the interviewer's next line: each sentence as soon as it's written, then the end. Throws
-/// CancellationError when the task is cancelled.
+/// CancellationError when the task is canceled.
 func streamLine(setup: Setup, plan: Plan, turns: [Turn], send: @escaping @MainActor (LineEvent) -> Void) async throws {
     var buffer = ""
     var pending = ""

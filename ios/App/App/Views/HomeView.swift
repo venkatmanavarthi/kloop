@@ -43,7 +43,7 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Practise an interview").font(.system(size: 32, weight: .bold))
+                    Text("Practice an interview").font(.system(size: 32, weight: .bold))
                     Text("A spoken interview with an AI interviewer. Just talk. It listens, follows up, and gives honest feedback at the end.")
                         .font(.system(size: 16)).foregroundColor(Theme.muted)
                 }

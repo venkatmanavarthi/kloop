@@ -67,7 +67,7 @@ struct SetupView: View {
 
                 if kind == .jd {
                     field("Focus") {
-                        Segmented(options: [(.mixed, "Mixed"), (.behavioral, "Behavioural"), (.technical, "Role skills")], selection: $focus)
+                        Segmented(options: [(.mixed, "Mixed"), (.behavioral, "Behavioral"), (.technical, "Role skills")], selection: $focus)
                     }
                 } else {
                     field("Level") {

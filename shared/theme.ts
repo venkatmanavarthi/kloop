@@ -2,4 +2,4 @@
 
 export const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, Roboto, sans-serif';
 export const WHITE = "#f5f5f5";
-export const GREY = "#6e6e6e";
+export const GRAY = "#6e6e6e";

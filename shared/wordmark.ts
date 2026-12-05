@@ -1,4 +1,4 @@
-import { FONT, GREY, WHITE } from "./theme";
+import { FONT, GRAY, WHITE } from "./theme";
 
 // Draws "KrackLoop" as dots, sized to the canvas's CSS height. Static, so it costs one frame.
 export function drawWordmark(canvas: HTMLCanvasElement) {
@@ -33,7 +33,7 @@ export function drawWordmark(canvas: HTMLCanvasElement) {
   ctx.scale(dpr, dpr);
   const top = (canvas.clientHeight - h) / 2;
 
-  for (const [color, from, to] of [[WHITE, 0, krackW], [GREY, krackW, w]] as const) {
+  for (const [color, from, to] of [[WHITE, 0, krackW], [GRAY, krackW, w]] as const) {
     ctx.fillStyle = color;
     ctx.beginPath();
     for (let y = gap / 2; y < h; y += gap) {

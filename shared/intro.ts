@@ -1,6 +1,6 @@
 // The dotted "KrackLoop" intro: dots fly in, "Krack" cracks, a shimmer sweeps across.
 // Shared by the Electron app and the website.
-import { FONT, GREY, WHITE } from "./theme";
+import { FONT, GRAY, WHITE } from "./theme";
 
 // Timeline in seconds; the CSS delays in shared/intro.css are tuned to these.
 const FLY = 1.0; // how long one dot takes to reach its place
@@ -90,7 +90,7 @@ function layout(canvas: HTMLCanvasElement): Layout {
   const capTop = baseline - ascent;
   const capH = ascent;
 
-  // Only rasterise the word's box (plus padding), not the whole window: far less to read back.
+  // Only rasterize the word's box (plus padding), not the whole window: far less to read back.
   const pad = Math.ceil(size * 0.1);
   const boxW = Math.ceil(metrics.width) + pad * 2;
   const boxH = Math.ceil(ascent + descent) + pad * 2;
@@ -124,7 +124,7 @@ function layout(canvas: HTMLCanvasElement): Layout {
         delay: 0.1 + u * SWEEP + Math.random() * 0.12,
         u,
         side: inKrack ? (y < crackY(x, left, capTop, krackW, capH) ? -1 : 1) : 0,
-        color: inKrack ? WHITE : GREY,
+        color: inKrack ? WHITE : GRAY,
       });
     }
   }

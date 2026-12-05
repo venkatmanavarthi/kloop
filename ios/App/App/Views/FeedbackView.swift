@@ -78,7 +78,7 @@ struct FeedbackView: View {
                 }
 
                 HStack(spacing: 12) {
-                    Button(fb == nil ? "Get feedback" : "Practise this again") {
+                    Button(fb == nil ? "Get feedback" : "Practice this again") {
                         if fb == nil { model.reviewShown() } else { model.newInterview(session.setup.resolvedKind, prefill: session.setup) }
                     }
                     .buttonStyle(PrimaryButtonStyle())

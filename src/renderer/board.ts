@@ -69,7 +69,7 @@ const sizeOf = (node: BoardNode) => {
   return { w: width, h: Math.max(52, PAD * 2 + lines.length * LINE), lines };
 };
 
-// Where the line from a box's centre towards (tx, ty) leaves the box.
+// Where the line from a box's center towards (tx, ty) leaves the box.
 function edgePoint(node: BoardNode, tx: number, ty: number) {
   const { w, h } = sizeOf(node);
   const cx = node.x + w / 2;
@@ -81,7 +81,7 @@ function edgePoint(node: BoardNode, tx: number, ty: number) {
   return { x: cx + dx * Math.min(t, 1), y: cy + dy * Math.min(t, 1) };
 }
 
-const centre = (node: BoardNode) => {
+const center = (node: BoardNode) => {
   const { w, h } = sizeOf(node);
   return { x: node.x + w / 2, y: node.y + h / 2 };
 };
@@ -317,8 +317,8 @@ export function createBoard(root: HTMLElement, options: Options = {}): BoardHand
       const from = nodeById(edge.from);
       const to = nodeById(edge.to);
       if (!from || !to) continue;
-      const a = edgePoint(from, centre(to).x, centre(to).y);
-      const b = edgePoint(to, centre(from).x, centre(from).y);
+      const a = edgePoint(from, center(to).x, center(to).y);
+      const b = edgePoint(to, center(from).x, center(from).y);
       const g = el("g", { class: `board__edge${edge.by === "interviewer" ? " by-interviewer" : ""}${selected?.type === "edge" && selected.id === edge.id ? " is-selected" : ""}`, "data-edge": edge.id });
       g.append(el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: "board__hit" }));
       g.append(el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: "board__line", "marker-end": `url(#${marker.id})` }));
@@ -379,8 +379,8 @@ export function createBoard(root: HTMLElement, options: Options = {}): BoardHand
       box = { x: node.x, y: node.y, w: s.w, h: Math.max(s.h, 52), value: node.label };
     } else {
       const edge = edgeById(id)!;
-      const a = centre(nodeById(edge.from)!);
-      const b = centre(nodeById(edge.to)!);
+      const a = center(nodeById(edge.from)!);
+      const b = center(nodeById(edge.to)!);
       box = { x: (a.x + b.x) / 2 - 80, y: (a.y + b.y) / 2 - 18, w: 160, h: 36, value: edge.label };
     }
     const at = toScreen(box.x, box.y);
