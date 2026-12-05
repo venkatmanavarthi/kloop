@@ -5,10 +5,12 @@ import type { KeyName, LlmProvider, TtsProvider } from "./settings";
 
 export type ModelPreset = { name: string; url: string; key: KeyName | null; model: string };
 
-// Everything but Anthropic is called through the OpenAI chat completions API at `url`.
+// Everything but Anthropic and ChatGPT is called through the OpenAI chat completions API at `url`.
+// ChatGPT signs in instead of using a key and is called through the Responses API at `url`.
 export const MODEL_PRESETS: Record<LlmProvider, ModelPreset> = {
   anthropic: { name: "Anthropic", url: "", key: "anthropic", model: "claude-opus-5-5" },
   openai: { name: "OpenAI", url: "https://api.openai.com/v1", key: "openai", model: "gpt-4.1" },
+  chatgpt: { name: "ChatGPT", url: "https://api.openai.com/v1", key: null, model: "gpt-6.1-sol" },
   gemini: { name: "Google Gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai", key: "gemini", model: "gemini-2.5-flash" },
   openrouter: { name: "OpenRouter", url: "https://openrouter.ai/api/v1", key: "openrouter", model: "openai/gpt-4.1" },
   groq: { name: "Groq", url: "https://api.groq.com/openai/v1", key: "groq", model: "llama-3.3-70b-versatile" },

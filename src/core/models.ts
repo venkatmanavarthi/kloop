@@ -1,13 +1,14 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { fetch } from "./platform";
+import { fetch, platform } from "./platform";
 import { MODEL_PRESETS, type ModelPreset } from "./providers";
 import { getKey, loadSettings, type LlmProvider } from "./settings";
 
 // The language model behind the interviewer, behind two calls: one structured answer (the plan, the
 // review) and one streamed spoken line. Anthropic goes through its SDK; every other provider speaks
 // the OpenAI chat completions API, so one implementation covers them all with a different base URL.
+// ChatGPT (Sign in with ChatGPT) runs on the candidate's plan through the Responses API.
 
 // "system" messages are notes for the model between turns (the interview clock), not things the
 // candidate said.
@@ -23,16 +24,38 @@ async function current(): Promise<Model> {
   return {
     ...preset,
     provider,
-    model: settings.models[provider] || preset.model,
+    model: settings.models[provider] || (provider === "chatgpt" ? await chatgptModel(preset) : preset.model),
     url: provider === "ollama" && settings.ollamaUrl ? settings.ollamaUrl.replace(/\/+$/, "") : preset.url,
   };
+}
+
+// Which models a ChatGPT plan offers depends on the account, so without a model in Settings the
+// default is checked against the account's list (once per run) and the first listed stands in.
+let chatgptModels: Promise<string[]> | null = null;
+
+async function chatgptModel(preset: ModelPreset): Promise<string> {
+  chatgptModels ??= (async () => {
+    const res = await fetch(`${preset.url}/models`, { headers: { Authorization: `Bearer ${await platform().chatgpt!.token()}` } });
+    if (!res.ok) throw new Error();
+    const json = (await res.json()) as { models?: { slug?: string; visibility?: string }[]; data?: { id?: string }[] };
+    return (json.models?.filter((m) => m.visibility === "list").map((m) => m.slug) ?? json.data?.map((m) => m.id) ?? []).filter(
+      (slug): slug is string => !!slug,
+    );
+  })().catch(() => {
+    chatgptModels = null; // Try again next time; meanwhile the default is used.
+    return [];
+  });
+  const listed = platform().chatgpt ? await chatgptModels : [];
+  return !listed.length || listed.includes(preset.model) ? preset.model : listed[0]!;
 }
 
 /** One answer that must match the schema. */
 export async function generate<T>(system: string, content: string, schema: z.ZodType<T>, effort: Effort): Promise<T> {
   const m = await current();
   try {
-    return m.provider === "anthropic" ? await anthropicGenerate(m, system, content, schema, effort) : await compatGenerate(m, system, content, schema);
+    if (m.provider === "anthropic") return await anthropicGenerate(m, system, content, schema, effort);
+    if (m.provider === "chatgpt") return await responsesGenerate(m, system, content, schema, effort);
+    return await compatGenerate(m, system, content, schema);
   } catch (error) {
     throw explain(error, m);
   }
@@ -42,7 +65,9 @@ export async function generate<T>(system: string, content: string, schema: z.Zod
 export async function stream(system: string, messages: Message[], onText: (delta: string) => void, signal: AbortSignal): Promise<string> {
   const m = await current();
   try {
-    return m.provider === "anthropic" ? await anthropicStream(m, system, messages, onText, signal) : await compatStream(m, system, messages, onText, signal);
+    if (m.provider === "anthropic") return await anthropicStream(m, system, messages, onText, signal);
+    if (m.provider === "chatgpt") return await responsesStream(m, system, messages, onText, signal);
+    return await compatStream(m, system, messages, onText, signal);
   } catch (error) {
     if (signal.aborted) throw new DOMException("Aborted", "AbortError");
     throw explain(error, m);
@@ -55,14 +80,45 @@ class ProviderError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    // The API's own error code and the parameter it names, where it gives them.
+    readonly code?: string,
+    readonly param?: string,
   ) {
     super(message);
   }
 }
 
+const USAGE_LIMIT = "You've reached your ChatGPT plan's usage limit. See it at chatgpt.com/settings/usage, or pick another provider in Settings.";
+
+// What the candidate can do about a ChatGPT plan failure, by OpenAI's error codes.
+function explainChatGpt(error: unknown): Error | null {
+  if (!(error instanceof ProviderError)) return null;
+  switch (error.code) {
+    case "subscription_sharing_usage_limit_exceeded":
+      return new Error(USAGE_LIMIT);
+    case "subscription_sharing_user_not_eligible":
+      return new Error("Your ChatGPT plan can't be used in other apps. It needs ChatGPT Plus or Pro; or pick another provider in Settings.");
+    case "subscription_sharing_usage_unavailable":
+    case "subscription_sharing_user_unavailable":
+      return new Error("ChatGPT plan usage is unavailable right now. Try again in a moment.");
+    case "subscription_sharing_invalid_user":
+    case "chatpass_v2_scope_not_authorized":
+    case "chatpass_v2_invalid_authorization_context":
+      return new Error("ChatGPT didn't accept your sign-in. Sign out and sign in again in Settings.");
+  }
+  if (error.status === 401) return new Error("ChatGPT didn't accept your sign-in. Sign out and sign in again in Settings.");
+  if (error.status === 403) return new Error(`ChatGPT refused this request: ${error.message}`);
+  if (error.status === 429) return new Error(USAGE_LIMIT);
+  return null;
+}
+
 // Turns provider failures into sentences the candidate can act on.
 function explain(error: unknown, m: Model): Error {
   const where = m.provider === "ollama" ? "Ollama" : m.name;
+  if (m.provider === "chatgpt") {
+    const explained = explainChatGpt(error);
+    if (explained) return explained;
+  }
   const status =
     error instanceof Anthropic.APIError ? error.status : error instanceof ProviderError ? error.status : undefined;
   if (status === 401 || status === 403 || error instanceof Anthropic.AuthenticationError)
@@ -251,4 +307,151 @@ async function compatStream(m: Model, system: string, messages: Message[], onTex
   }
   if (finish === "content_filter") throw new Error(`${m.name} declined to continue this interview.`);
   return full;
+}
+
+// ───────────────────────── ChatGPT (Responses API) ─────────────────────────
+
+// OpenAI's preview of plan usage in open-source apps only takes streamed Responses requests with
+// store off. A field the preview doesn't support comes back as a 400 naming it; that field is
+// dropped and the request sent again, so the interview degrades rather than fails.
+
+type ResponsesBody = Record<string, unknown> & { model: string };
+
+async function responsesPost(m: Model, body: ResponsesBody, signal?: AbortSignal): Promise<Response> {
+  const chatgpt = platform().chatgpt;
+  if (!chatgpt) throw new Error("Sign in with ChatGPT is only available in the desktop app.");
+  let retried = false;
+  for (;;) {
+    const token = await chatgpt.token(retried);
+    const res = await fetch(`${m.url}/responses`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ ...body, store: false, stream: true }),
+      signal,
+    });
+    if (res.ok) return res;
+    const text = await res.text().catch(() => "");
+    let parsed: { error?: { code?: string; message?: string; param?: string }; detail?: string } = {};
+    try {
+      parsed = JSON.parse(text);
+    } catch {}
+    const detail = parsed.error?.message ?? parsed.detail ?? text.slice(0, 300);
+    const error = new ProviderError(detail || `ChatGPT error ${res.status}`, res.status, parsed.error?.code, parsed.error?.param ?? undefined);
+    // An expired access token: renew it once and try again.
+    if (res.status === 401 && !retried && !error.code) {
+      retried = true;
+      continue;
+    }
+    throw error;
+  }
+}
+
+// Sends the request. A field the preview doesn't support is dropped and the request sent again;
+// when a 400 doesn't name the field, the optional ones (`optional`) all go at once. `onDrop` may
+// adjust the body to make up for what was dropped.
+async function responsesRequest(
+  m: Model,
+  body: ResponsesBody,
+  signal?: AbortSignal,
+  onDrop?: (dropped: string[], body: ResponsesBody) => ResponsesBody,
+): Promise<Response> {
+  const optional = ["reasoning", "text"];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await responsesPost(m, body, signal);
+    } catch (error) {
+      if (!(error instanceof ProviderError) || error.status !== 400 || attempt > 3) throw error;
+      const named = error.code === "subscription_sharing_unsupported_capability" ? error.param?.split(".")[0] : undefined;
+      const drop = named && named in body && named !== "model" && named !== "input" ? [named] : optional.filter((field) => field in body);
+      if (!drop.length) throw error;
+      const rest = Object.fromEntries(Object.entries(body).filter(([field]) => !drop.includes(field))) as ResponsesBody;
+      body = onDrop ? onDrop(drop, rest) : rest;
+    }
+  }
+}
+
+type ResponsesEvent = {
+  type?: string;
+  delta?: string;
+  code?: string;
+  message?: string;
+  response?: { error?: { code?: string; message?: string } | null; incomplete_details?: { reason?: string } | null };
+};
+
+// Reads the event stream, passing text as it arrives. Resolves with the full text once the response
+// completes; a response that fails or stops short rejects.
+async function readResponses(m: Model, res: Response, onText: (delta: string) => void): Promise<string> {
+  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let pending = "";
+  let full = "";
+  let completed = false;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    pending += value;
+    const lines = pending.split("\n");
+    pending = lines.pop()!;
+    for (const line of lines) {
+      const data = line.trim();
+      if (!data.startsWith("data:")) continue;
+      let event: ResponsesEvent;
+      try {
+        event = JSON.parse(data.slice(5).trim());
+      } catch {
+        continue;
+      }
+      if (event.type === "response.output_text.delta" && event.delta) {
+        full += event.delta;
+        onText(event.delta);
+      } else if (event.type === "response.completed") completed = true;
+      else if (event.type === "response.failed") {
+        const error = event.response?.error;
+        throw new ProviderError(error?.message ?? `${m.name} couldn't finish its reply.`, undefined, error?.code);
+      } else if (event.type === "response.incomplete") {
+        const reason = event.response?.incomplete_details?.reason;
+        if (reason === "content_filter") throw new Error(`${m.name} declined to continue.`);
+        throw new Error(`${m.name}'s reply was cut off. Try again.`);
+      } else if (event.type === "error") throw new ProviderError(event.message ?? `${m.name} error`, undefined, event.code);
+    }
+  }
+  if (!completed) throw new Error(`The connection to ${m.name} dropped mid-reply. Try again.`);
+  return full;
+}
+
+// The Responses API has no system role in `input`: the system prompt goes in `instructions` and the
+// clock notes join the candidate's turns, as for chat completions.
+function responsesInput(messages: Message[]) {
+  return chatMessages("", messages)
+    .slice(1)
+    .map((message) => ({ role: message.role, content: message.content }));
+}
+
+async function responsesGenerate<T>(m: Model, system: string, content: string, schema: z.ZodType<T>, effort: Effort): Promise<T> {
+  const jsonSchema = strictSchema(z.toJSONSchema(schema));
+  const res = await responsesRequest(
+    m,
+    {
+      model: m.model,
+      instructions: system,
+      input: [{ role: "user", content }],
+      reasoning: { effort },
+      text: { format: { type: "json_schema", name: "result", strict: true, schema: jsonSchema } },
+    },
+    undefined,
+    // Structured outputs weren't accepted: ask for the shape in words instead.
+    (dropped, body) =>
+      dropped.includes("text")
+        ? { ...body, instructions: `${system}\n\nReply with only a JSON object, no other text, matching this JSON Schema:\n${JSON.stringify(jsonSchema)}` }
+        : body,
+  );
+  const text = await readResponses(m, res, () => {});
+  const parsed = schema.safeParse(parseJson(text));
+  if (!parsed.success) throw new Error(`${m.name}'s reply didn't have everything needed. Try again, or pick a stronger model in Settings.`);
+  return parsed.data;
+}
+
+async function responsesStream(m: Model, system: string, messages: Message[], onText: (delta: string) => void, signal: AbortSignal) {
+  // Low effort keeps time-to-first-sentence short.
+  const res = await responsesRequest(m, { model: m.model, instructions: system, input: responsesInput(messages), reasoning: { effort: "low" } }, signal);
+  return readResponses(m, res, onText);
 }

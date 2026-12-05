@@ -1,7 +1,8 @@
-import { platform } from "./platform";
+import { platform, type ChatGptStatus } from "./platform";
 
-// Who plays the interviewer. Everything but Anthropic speaks the OpenAI chat completions API.
-export type LlmProvider = "anthropic" | "openai" | "gemini" | "openrouter" | "groq" | "ollama";
+// Who plays the interviewer. "chatgpt" is the candidate's own ChatGPT plan, through Sign in with
+// ChatGPT and the Responses API; everything else but Anthropic speaks the OpenAI chat completions API.
+export type LlmProvider = "anthropic" | "openai" | "chatgpt" | "gemini" | "openrouter" | "groq" | "ollama";
 export type SttProvider = "openai" | "deepgram" | "elevenlabs" | "groq" | "cartesia" | "typing";
 export type TtsProvider = "openai" | "deepgram" | "elevenlabs" | "groq" | "cartesia" | "system";
 export type KeyName = "anthropic" | "openai" | "gemini" | "openrouter" | "groq" | "deepgram" | "elevenlabs" | "cartesia";
@@ -16,10 +17,10 @@ export type Settings = {
   tts: TtsProvider;
 };
 // What the page sees: which keys exist, never the keys themselves.
-export type SettingsView = Settings & { keys: Record<KeyName, "saved" | "environment" | "missing"> };
+export type SettingsView = Settings & { keys: Record<KeyName, "saved" | "environment" | "missing">; chatgpt: ChatGptStatus | null };
 
 const DEFAULTS: Settings = { llm: "anthropic", models: {}, voices: {}, ollamaUrl: "", stt: "openai", tts: "openai" };
-const LLMS: LlmProvider[] = ["anthropic", "openai", "gemini", "openrouter", "groq", "ollama"];
+const LLMS: LlmProvider[] = ["anthropic", "openai", "chatgpt", "gemini", "openrouter", "groq", "ollama"];
 const STTS: SttProvider[] = ["openai", "deepgram", "elevenlabs", "groq", "cartesia", "typing"];
 const TTSS: TtsProvider[] = ["openai", "deepgram", "elevenlabs", "groq", "cartesia", "system"];
 export const KEY_ENV: Record<KeyName, string> = {
@@ -50,7 +51,9 @@ export const getKey = (name: KeyName) => platform().getKey(name);
 export async function settingsView(): Promise<SettingsView> {
   const states = await Promise.all(KEY_LIST.map((name) => platform().keyState(name)));
   const keys = Object.fromEntries(KEY_LIST.map((name, i) => [name, states[i]])) as SettingsView["keys"];
-  return { ...(await loadSettings()), keys };
+  // null where the platform has no ChatGPT sign-in.
+  const chatgpt = (await platform().chatgpt?.status()) ?? null;
+  return { ...(await loadSettings()), keys, chatgpt };
 }
 
 export async function saveSettings(next: Partial<Settings>): Promise<SettingsView> {

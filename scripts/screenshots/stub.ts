@@ -89,7 +89,7 @@ const listed = () =>
   interviewing ? [{ ...sessions[0]!, endedAt: null, feedback: null, elapsedMs: 1_140_000 }, ...sessions.slice(1)] : sessions;
 
 const keys = { anthropic: "saved", openai: "saved", gemini: "missing", openrouter: "missing", groq: "missing", deepgram: "missing", elevenlabs: "saved", cartesia: "missing" };
-const settings = { llm: "anthropic", models: {}, voices: {}, ollamaUrl: "", stt: "openai", tts: "elevenlabs", keys };
+const settings = { llm: "anthropic", models: {}, voices: {}, ollamaUrl: "", stt: "openai", tts: "elevenlabs", keys, chatgpt: { signedIn: false, email: null, welcomed: false } };
 
 const never = new Promise<never>(() => {});
 

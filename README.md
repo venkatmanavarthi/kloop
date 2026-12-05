@@ -47,7 +47,8 @@ to work on.
 - **Feedback you can act on.** A readiness verdict, your top strengths and gaps, and a
   stronger model answer for each main question, plus the full transcript.
 - **Pick your providers.** The interviewer can be Anthropic (Claude), OpenAI, Google Gemini,
-  OpenRouter, Groq, or a local model through Ollama. Voice and transcription work with OpenAI,
+  OpenRouter, Groq, or a local model through Ollama. On desktop you can also **sign in with
+  ChatGPT** and run the interviewer on your ChatGPT Plus or Pro plan, with no API key. Voice and transcription work with OpenAI,
   ElevenLabs, Cartesia, Deepgram or Groq, or use your system voice for free.
 - **Private by design.** API keys are encrypted with your system keychain and sent only to their
   own provider. Interviews are saved on your machine, and you can pick up an unfinished one later.

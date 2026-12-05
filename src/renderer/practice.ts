@@ -175,8 +175,8 @@ setupForm.addEventListener("submit", async (event) => {
   } catch (error) {
     return setError($("setup-error"), error);
   }
-  const missing = missingKey(settings);
-  if (missing) return setError($("setup-error"), `Add your ${missing} API key in Settings before you start.`);
+  const missing = missingSetup(settings);
+  if (missing) return setError($("setup-error"), `${missing} in Settings before you start.`);
   lastSetup[kind] = setup;
   startInterview(setup, settings);
 });
@@ -191,9 +191,11 @@ function neededKeys(llm: LlmProvider, tts: string, stt: string): Set<KeyName> {
   return needed;
 }
 
-function missingKey(settings: SettingsView): string | null {
+// What's still needed before an interview can run, as the start of a sentence; null when nothing.
+function missingSetup(settings: SettingsView): string | null {
+  if (settings.llm === "chatgpt" && !settings.chatgpt?.signedIn) return "Sign in with ChatGPT";
   for (const name of neededKeys(settings.llm, settings.tts, settings.stt))
-    if (settings.keys[name] === "missing") return KEY_NAMES[name];
+    if (settings.keys[name] === "missing") return `Add your ${KEY_NAMES[name]} API key`;
   return null;
 }
 
@@ -349,8 +351,8 @@ async function prepare() {
 
 async function resumeInterview(s: Session) {
   const settings = await api.settings.get();
-  const missing = missingKey(settings);
-  if (missing) return openSettings(`Add your ${missing} API key to resume this interview.`);
+  const missing = missingSetup(settings);
+  if (missing) return openSettings(`${missing} to resume this interview.`);
   enterInterview(s, settings);
   if (!s.plan) return prepare();
   runClock(true);
@@ -834,6 +836,7 @@ function renderSettings(view: SettingsView) {
     const status = view.keys[el.dataset.keyStatus as KeyName];
     el.textContent = status === "saved" ? "saved" : status === "environment" ? "from environment" : "";
   }
+  renderChatGpt(view);
   for (const field of settingsForm.querySelectorAll<HTMLInputElement>("[data-key]")) {
     field.value = "";
     const status = view.keys[field.dataset.key as KeyName];
@@ -860,6 +863,54 @@ function syncProviders() {
   for (const el of settingsForm.querySelectorAll<HTMLElement>("[data-provider]"))
     el.toggleAttribute("data-in-use", needed.has(el.dataset.provider as KeyName));
 }
+
+// ChatGPT sign-in state. The welcome note shows once, after the first sign-in.
+function renderChatGpt(view: SettingsView) {
+  const status = view.chatgpt;
+  const box = $("chatgpt");
+  const signedIn = status?.signedIn === true;
+  box.querySelector<HTMLElement>("[data-chatgpt-status]")!.textContent = !status
+    ? "Sign in with ChatGPT isn't available here."
+    : signedIn
+      ? `Using ChatGPT plan${status.email ? ` · signed in as ${status.email}` : ""}. Voice still uses the providers below.`
+      : "Run the interviewer on your ChatGPT Plus or Pro plan, with no API key. Voice still uses the providers below.";
+  box.querySelector<HTMLElement>("[data-chatgpt-welcome]")!.hidden = !signedIn || status.welcomed;
+  action("chatgpt-sign-in").hidden = signedIn || !status;
+  action("chatgpt-sign-out").hidden = !signedIn;
+  action("chatgpt-usage").hidden = !signedIn;
+}
+
+// Not disabled while waiting: if the browser tab was closed, a second click starts over, and only
+// the latest attempt reports back.
+let signInAttempt = 0;
+action("chatgpt-sign-in").addEventListener("click", async () => {
+  const button = action("chatgpt-sign-in");
+  const attempt = ++signInAttempt;
+  setError($("settings-error"), null);
+  button.textContent = "Waiting for your browser… (click to start over)";
+  try {
+    // Choosing ChatGPT and signing in go together: save the choice so the interviewer uses it.
+    await api.settings.set({ llm: "chatgpt" });
+    const view = await api.chatgpt.signIn();
+    if (attempt === signInAttempt) renderChatGpt(view);
+  } catch (error) {
+    if (attempt === signInAttempt) setError($("settings-error"), error);
+  } finally {
+    if (attempt === signInAttempt) button.textContent = "Sign in with ChatGPT";
+  }
+});
+action("chatgpt-sign-out").addEventListener("click", async () => {
+  try {
+    renderChatGpt(await api.chatgpt.signOut());
+  } catch (error) {
+    setError($("settings-error"), error);
+  }
+});
+action("chatgpt-welcomed").addEventListener("click", async () => {
+  $("chatgpt").querySelector<HTMLElement>("[data-chatgpt-welcome]")!.hidden = true;
+  await api.chatgpt.welcomed();
+});
+action("chatgpt-usage").addEventListener("click", () => api.chatgpt.manageUsage());
 
 async function openSettings(notice?: string) {
   setError($("settings-error"), notice ?? null);

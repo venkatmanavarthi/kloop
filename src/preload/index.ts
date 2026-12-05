@@ -45,6 +45,13 @@ const api = {
     set: (next: Partial<Settings>): Promise<SettingsView> => ipcRenderer.invoke("settings:set", next),
     setKey: (name: KeyName, value: string): Promise<SettingsView> => ipcRenderer.invoke("settings:set-key", name, value),
   },
+  // Sign in with ChatGPT: runs the interviewer on the candidate's ChatGPT plan, no API key.
+  chatgpt: {
+    signIn: (): Promise<SettingsView> => ipcRenderer.invoke("chatgpt:sign-in"),
+    signOut: (): Promise<SettingsView> => ipcRenderer.invoke("chatgpt:sign-out"),
+    welcomed: (): Promise<void> => ipcRenderer.invoke("chatgpt:welcomed"),
+    manageUsage: (): Promise<void> => ipcRenderer.invoke("chatgpt:manage-usage"),
+  },
   interview: {
     plan: (setup: Setup): Promise<Plan> => ipcRenderer.invoke("interview:plan", setup),
     // Streams the interviewer's next line: onEvent gets each sentence as soon as it's written, then the end.

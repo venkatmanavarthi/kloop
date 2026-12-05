@@ -9,6 +9,9 @@ export type Fetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Re
 
 export type KeyState = "saved" | "environment" | "missing";
 
+/** Whether the candidate has signed in with ChatGPT (desktop only). */
+export type ChatGptStatus = { signedIn: boolean; email: string | null; welcomed: boolean };
+
 export type Platform = {
   /** Network for provider calls. Must stream response bodies. */
   fetch: Fetch;
@@ -21,6 +24,9 @@ export type Platform = {
   keyState(name: KeyName): Promise<KeyState>;
   /** An empty value removes the saved key. */
   setKey(name: KeyName, value: string): Promise<void>;
+  /** Sign in with ChatGPT, where the platform offers it: a current access token (renewed when
+   * `force` is set) and the sign-in state. */
+  chatgpt?: { token(force?: boolean): Promise<string>; status(): Promise<ChatGptStatus> };
 };
 
 let current: Platform | null = null;

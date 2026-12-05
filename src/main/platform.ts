@@ -3,6 +3,7 @@ import { readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Platform } from "../core/platform";
 import { KEY_ENV, type KeyName } from "../core/settings";
+import { chatgptStatus, chatgptToken } from "./chatgpt";
 
 // The desktop platform: app data in userData, API keys encrypted with the OS keychain (safeStorage)
 // before they touch disk, and keys from environment variables as a fallback.
@@ -35,6 +36,7 @@ async function storedKeys(): Promise<Partial<Record<KeyName, string>>> {
 
 export const electronPlatform: Platform = {
   fetch: (input, init) => globalThis.fetch(input, init),
+  chatgpt: { token: chatgptToken, status: chatgptStatus },
   read,
   write,
 

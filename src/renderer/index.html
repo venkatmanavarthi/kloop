@@ -329,6 +329,7 @@
               <span class="label">Model provider</span>
               <select class="input" name="llm">
                 <option value="anthropic">Anthropic (Claude)</option>
+                <option value="chatgpt">ChatGPT plan (Plus or Pro)</option>
                 <option value="openai">OpenAI</option>
                 <option value="gemini">Google Gemini</option>
                 <option value="openrouter">OpenRouter</option>
@@ -345,6 +346,19 @@
             <span class="label">Ollama URL <em>optional</em></span>
             <input class="input" name="ollamaUrl" placeholder="http://localhost:11434/v1" autocomplete="off" spellcheck="false" />
           </label>
+          <div class="chatgpt" data-show-for="chatgpt" id="chatgpt">
+            <div class="chatgpt__welcome" data-chatgpt-welcome hidden>
+              <strong>You're using your ChatGPT plan</strong>
+              <span class="hint-text">Interviews now count toward your ChatGPT plan's usage instead of an API key. You can see and cap what KrackLoop uses in ChatGPT.</span>
+              <button class="btn btn--ghost" type="button" data-action="chatgpt-welcomed">Got it</button>
+            </div>
+            <p class="hint-text" data-chatgpt-status></p>
+            <div class="chatgpt__actions">
+              <button class="btn btn--primary" type="button" data-action="chatgpt-sign-in">Sign in with ChatGPT</button>
+              <button class="btn btn--ghost" type="button" data-action="chatgpt-sign-out" hidden>Sign out</button>
+              <button class="link" type="button" data-action="chatgpt-usage" hidden>Manage usage</button>
+            </div>
+          </div>
           </section>
 
           <section class="card settings-card">
