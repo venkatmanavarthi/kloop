@@ -6,7 +6,7 @@ import Foundation
 // fractional milliseconds, and every field that might be missing in an older record decodes leniently.
 
 enum Kind: String, Codable, CaseIterable, Identifiable {
-    case jd, tech, system
+    case jd, tech, system, coding
     var id: String { rawValue }
 }
 
@@ -20,8 +20,8 @@ enum Level: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-// jd needs a role or a job description, tech a topic; system's problem is optional (the interviewer
-// picks one). Sessions saved before kinds existed have none: they're jd.
+// jd needs a role or a job description, tech a topic; system's and coding's problem is optional (the
+// interviewer picks one); coding has a language. Sessions saved before kinds existed have none: they're jd.
 struct Setup: Codable, Equatable {
     var kind: Kind?
     var role: String = ""
@@ -31,12 +31,13 @@ struct Setup: Codable, Equatable {
     var topic: String?
     var level: Level?
     var problem: String?
+    var language: String?
     var minutes: Int = 45
 
     var resolvedKind: Kind { kind ?? .jd }
 
     init(kind: Kind?, role: String = "", company: String = "", jobDescription: String = "", focus: Focus = .mixed,
-         topic: String? = nil, level: Level? = nil, problem: String? = nil, minutes: Int = 45) {
+         topic: String? = nil, level: Level? = nil, problem: String? = nil, language: String? = nil, minutes: Int = 45) {
         self.kind = kind
         self.role = role
         self.company = company
@@ -45,6 +46,7 @@ struct Setup: Codable, Equatable {
         self.topic = topic
         self.level = level
         self.problem = problem
+        self.language = language
         self.minutes = minutes
     }
 
@@ -58,6 +60,7 @@ struct Setup: Codable, Equatable {
         topic = try? c.decodeIfPresent(String.self, forKey: .topic)
         level = try? c.decodeIfPresent(Level.self, forKey: .level)
         problem = try? c.decodeIfPresent(String.self, forKey: .problem)
+        language = try? c.decodeIfPresent(String.self, forKey: .language)
         minutes = (try? c.decodeIfPresent(Double.self, forKey: .minutes)).flatMap { $0 }.map { Int($0) } ?? 45
     }
 }
@@ -66,12 +69,14 @@ enum Speaker: String, Codable { case interviewer, candidate }
 
 // atMs: interview-clock time when the candidate finished this answer (candidate turns only).
 // board: the whiteboard as text at that moment (system design only), so the interviewer sees what was drawn.
-// drawn: the interviewer's whiteboard blocks (JSON), kept out of `text` so they're never shown or spoken.
+// code: the shared editor as text at that moment (coding only), so the interviewer reads the code as it was.
+// drawn: the interviewer's whiteboard or editor blocks (JSON), kept out of `text` so they're never shown or spoken.
 struct Turn: Codable, Equatable {
     var speaker: Speaker
     var text: String
     var atMs: Double?
     var board: String?
+    var code: String?
     var drawn: [String]?
 }
 
@@ -91,7 +96,7 @@ struct PlanManner: Codable, Equatable {
 struct Plan: Codable, Equatable {
     var interviewer_name: String
     var interviewer_title: String
-    // System design only: the problem as the interviewer poses it, kept so a resumed interview keeps it.
+    // System design and coding only: the problem as the interviewer poses it, kept so a resumed interview keeps it.
     var problem: String?
     // The kinds of interviewer for this interview (keys of `manners` in Interviewer.swift) and the minute each takes over, picked at random.
     var manners: [PlanManner]?
@@ -129,11 +134,13 @@ struct Session: Codable, Identifiable, Equatable {
     var elapsedMs: Double
     // System design only: the shared whiteboard.
     var board: Board?
+    // Coding only: the shared editor.
+    var code: CodePad?
     var endedAt: Double?
     var feedback: Feedback?
 
     private enum CodingKeys: String, CodingKey {
-        case id, startedAt, setup, plan, turns, elapsedMs, board, endedAt, feedback
+        case id, startedAt, setup, plan, turns, elapsedMs, board, code, endedAt, feedback
     }
 
     init(setup: Setup) {
@@ -144,6 +151,7 @@ struct Session: Codable, Identifiable, Equatable {
         turns = []
         elapsedMs = 0
         board = nil
+        code = nil
         endedAt = nil
         feedback = nil
     }
@@ -157,6 +165,7 @@ struct Session: Codable, Identifiable, Equatable {
         turns = (try? c.decodeIfPresent([Turn].self, forKey: .turns)).flatMap { $0 } ?? []
         elapsedMs = (try? c.decodeIfPresent(Double.self, forKey: .elapsedMs)).flatMap { $0 } ?? 0
         board = try? c.decodeIfPresent(Board.self, forKey: .board)
+        code = try? c.decodeIfPresent(CodePad.self, forKey: .code)
         endedAt = try? c.decodeIfPresent(Double.self, forKey: .endedAt)
         feedback = try? c.decodeIfPresent(Feedback.self, forKey: .feedback)
     }
@@ -171,6 +180,7 @@ struct Session: Codable, Identifiable, Equatable {
         try c.encode(turns, forKey: .turns)
         try c.encode(elapsedMs, forKey: .elapsedMs)
         try c.encodeIfPresent(board, forKey: .board)
+        try c.encodeIfPresent(code, forKey: .code)
         try c.encode(endedAt, forKey: .endedAt)
         try c.encode(feedback, forKey: .feedback)
     }

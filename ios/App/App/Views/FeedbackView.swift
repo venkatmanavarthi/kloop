@@ -1,12 +1,13 @@
 import SwiftUI
 
-// The review: a readiness verdict, strengths and improvements, the whiteboard, question-by-question
+// The review: a readiness verdict, strengths and improvements, the whiteboard or the code, question-by-question
 // feedback with a stronger answer, and the transcript.
 
 struct FeedbackView: View {
     @EnvironmentObject var model: AppModel
     let session: Session
     @StateObject private var board = BoardModel()
+    @StateObject private var code = CodePadModel()
     @State private var transcriptOpen = false
     @State private var confirmDelete = false
 
@@ -37,6 +38,14 @@ struct FeedbackView: View {
                         BoardView(model: board, readOnly: true).frame(height: 320)
                     }
                     .onAppear { board.load(drawn) }
+                }
+
+                if let written = session.code, !written.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label_(text: "Your code")
+                        CodePadView(model: code, readOnly: true, panelHeight: 160).frame(height: 420)
+                    }
+                    .onAppear { code.load(written) }
                 }
 
                 if let answers = fb?.answers, !answers.isEmpty {

@@ -12,6 +12,7 @@ struct SetupView: View {
     @State private var company = ""
     @State private var topic = ""
     @State private var problem = ""
+    @State private var language = "Python"
     @State private var focus: Focus = .mixed
     @State private var level: Level = .mid
     @State private var minutes = 45
@@ -25,6 +26,7 @@ struct SetupView: View {
             _company = State(initialValue: p.company)
             _topic = State(initialValue: p.topic ?? "")
             _problem = State(initialValue: p.problem ?? "")
+            _language = State(initialValue: p.language.flatMap { codeLanguages.contains($0) ? $0 : nil } ?? "Python")
             _focus = State(initialValue: p.focus)
             _level = State(initialValue: p.level ?? .mid)
             _minutes = State(initialValue: [15, 30, 45].contains(p.minutes) ? p.minutes : 45)
@@ -36,6 +38,7 @@ struct SetupView: View {
         case .jd: return "Interview for a job"
         case .tech: return "Technical interview"
         case .system: return "System design interview"
+        case .coding: return "Coding interview"
         }
     }
 
@@ -58,9 +61,15 @@ struct SetupView: View {
                 if kind == .tech {
                     field("Technology") { Field(placeholder: "e.g. React, Kubernetes, PostgreSQL, Go, AWS", text: $topic) }
                 }
-                if kind == .system {
+                if kind == .coding {
+                    field("Language") { languagePicker }
+                }
+                if kind == .system || kind == .coding {
                     field("Problem", optional: true) {
-                        Field(placeholder: "e.g. Design a URL shortener. Leave blank and the interviewer picks one", text: $problem, lines: 1...3)
+                        Field(placeholder: kind == .coding
+                                ? "e.g. Merge overlapping intervals. Leave blank and the interviewer picks one"
+                                : "e.g. Design a URL shortener. Leave blank and the interviewer picks one",
+                              text: $problem, lines: 1...3)
                     }
                 }
                 if kind != .jd { jdField }
@@ -98,6 +107,24 @@ struct SetupView: View {
         }
     }
 
+    private var languagePicker: some View {
+        Menu {
+            Picker("Language", selection: $language) {
+                ForEach(codeLanguages, id: \.self) { Text($0).tag($0) }
+            }
+        } label: {
+            HStack {
+                Text(language).font(.system(size: 16)).foregroundColor(Theme.fg)
+                Spacer()
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.muted)
+            }
+            .padding(12)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.surface))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.line))
+        }
+        .accessibilityLabel("Language: \(language)")
+    }
+
     private var roleField: some View {
         field("Role", optional: true) { Field(placeholder: "Taken from the posting if blank", text: $role) }
     }
@@ -123,7 +150,8 @@ struct SetupView: View {
             focus: focus,
             topic: kind == .tech ? trim(topic) : nil,
             level: kind == .jd ? nil : level,
-            problem: kind == .system && !trim(problem).isEmpty ? trim(problem) : nil,
+            problem: (kind == .system || kind == .coding) && !trim(problem).isEmpty ? trim(problem) : nil,
+            language: kind == .coding ? language : nil,
             minutes: minutes
         )
         if kind == .jd && setup.role.isEmpty && setup.jobDescription.isEmpty {
