@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain, Menu, powerSaveBlocker, screen, systemPreferences } from "electron";
-import { closeHelper, registerOnboarding } from "./onboarding";
+import { registerOnboarding } from "./onboarding";
 import { registerCore } from "./ipc";
 import { registerLabs } from "./labs";
 import { registerUpdates } from "./updater";
@@ -36,7 +36,6 @@ function createWindow() {
   win.once("ready-to-show", () => win?.show());
   win.on("closed", () => {
     win = null;
-    closeHelper();
     // Closing the window mid-interview never reaches the page's own "stop".
     keepAwake(false);
   });
@@ -49,7 +48,7 @@ app.on("second-instance", () => {
   win.focus();
 });
 
-registerOnboarding(() => win);
+registerOnboarding();
 registerCore();
 registerLabs();
 registerUpdates();

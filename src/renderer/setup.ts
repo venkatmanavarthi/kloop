@@ -1,9 +1,9 @@
 import { KEY_NAMES, MODEL_PRESETS } from "../core/providers";
 import type { KeyName, LlmProvider, SettingsView, SttProvider } from "../preload";
 
-// The first-run steps on iPhone and iPad: pick who plays the interviewer, add its key, pick how
-// the interview sounds (and that provider's key), then allow the microphone. Everything chosen
-// here is an ordinary setting, so it can all be changed later in Settings.
+// The first-run steps: pick who plays the interviewer, add its key, pick how the interview sounds
+// (and that provider's key), then allow the microphone. Everything chosen here is an ordinary
+// setting, so it can all be changed later in Settings.
 
 const api = window.krackloop;
 
@@ -97,13 +97,14 @@ function choices<T extends string>(section: HTMLElement, list: Choice<T>[], onPi
 let view: SettingsView | null = null;
 const load = async () => (view = await api.settings.get());
 
-export function setupSteps(sections: Map<string, HTMLElement>, advance: () => void): Record<SetupStepId, Step> {
+export function setupSteps(sections: Map<string, HTMLElement>, advance: () => void, platform: string): Record<SetupStepId, Step> {
+  const desktop = platform !== "ios";
   return {
     welcome: { enter() {}, leave() {} },
     interviewer: interviewerStep(sections.get("interviewer")!),
-    key: keyStep(sections.get("key")!, advance),
+    key: keyStep(sections.get("key")!, advance, desktop),
     voice: voiceStep(sections.get("voice")!, advance),
-    mic: micStep(sections.get("mic")!, advance),
+    mic: micStep(sections.get("mic")!, advance, platform),
   };
 }
 
@@ -119,7 +120,7 @@ function interviewerStep(section: HTMLElement): Step {
   };
 }
 
-function keyStep(section: HTMLElement, advance: () => void): Step {
+function keyStep(section: HTMLElement, advance: () => void, desktop: boolean): Step {
   const input = $<HTMLInputElement>(section, "[data-input]");
   const save = $<HTMLButtonElement>(section, '[data-action="save"]');
   let llm: LlmProvider = "anthropic";
@@ -131,6 +132,18 @@ function keyStep(section: HTMLElement, advance: () => void): Step {
     const preset = MODEL_PRESETS[llm];
     const key = preset.key;
     input.value = "";
+    if (!key && desktop) {
+      // Ollama on this computer needs no key; another address is optional.
+      $(section, "[data-title]").textContent = "Where is Ollama running?";
+      $(section, "[data-lede]").textContent = "Ollama needs no key. Leave this empty to use Ollama on this computer, or enter another machine's address.";
+      $(section, "[data-label]").textContent = "Ollama URL (optional)";
+      input.type = "url";
+      input.placeholder = "http://localhost:11434/v1";
+      input.value = settings.ollamaUrl;
+      $(section, "[data-hint]").textContent = "Install it from ollama.com and pull a model first.";
+      save.textContent = "Continue";
+      return;
+    }
     if (!key) {
       // Ollama: no key, but "localhost" is the phone itself, so it needs the computer's address.
       $(section, "[data-title]").textContent = "Where is Ollama running?";
@@ -233,7 +246,7 @@ function voiceStep(section: HTMLElement, advance: () => void): Step {
   };
 }
 
-function micStep(section: HTMLElement, advance: () => void): Step {
+function micStep(section: HTMLElement, advance: () => void, platform: string): Step {
   const allow = $<HTMLButtonElement>(section, '[data-action="mic"]');
   const finish = $<HTMLButtonElement>(section, '[data-action="finish"]');
   const skip = $<HTMLButtonElement>(section, '[data-action="finish-skip"]');
@@ -257,13 +270,21 @@ function micStep(section: HTMLElement, advance: () => void): Step {
     setStatus("wait", "Waiting for your answer…");
     try {
       // Asking once here means the first interview starts without a system prompt in the way.
+      // macOS asks through the app itself first (see mic:request in src/main).
+      if (platform !== "ios" && !(await api.speech.requestMic())) throw new Error("denied");
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       for (const track of stream.getTracks()) track.stop();
       setStatus("on", "Microphone is on");
       ready();
     } catch {
       setStatus("off", "Microphone is off");
-      ready("Turn it on any time in the Settings app under KrackLoop, or choose to type your answers in KrackLoop's Settings.");
+      ready(
+        platform === "darwin"
+          ? "Turn it on any time in System Settings → Privacy & Security → Microphone, or choose to type your answers in KrackLoop's Settings."
+          : platform === "ios"
+            ? "Turn it on any time in the Settings app under KrackLoop, or choose to type your answers in KrackLoop's Settings."
+            : "Turn it on any time in your system's privacy settings, or choose to type your answers in KrackLoop's Settings.",
+      );
     }
   });
   finish.addEventListener("click", advance);
@@ -274,6 +295,7 @@ function micStep(section: HTMLElement, advance: () => void): Step {
       const typing = (await load()).stt === "typing";
       // Typing needs no microphone: this step just says it's done.
       status.hidden = typing;
+      $(section, "[data-eyebrow]").textContent = typing ? "Done" : "Microphone";
       $(section, "[data-title]").textContent = typing ? "You're all set" : "Let KrackLoop hear your answers";
       $(section, "[data-lede]").textContent = typing
         ? "Pick a kind of interview to start. Everything you chose is in Settings if you want to change it."

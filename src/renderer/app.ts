@@ -1,4 +1,3 @@
-import { startBlanket } from "../../shared/blanket";
 import { mountIntro } from "../../shared/intro";
 import { drawWordmark } from "../../shared/wordmark";
 import { startOnboarding } from "./onboarding";
@@ -27,14 +26,11 @@ window.krackloop.onboarding.state().then((state) => {
     return;
   }
   root.dataset.view = "onboarding";
-  // Coming back mid-onboarding (e.g. macOS's "Quit & Reopen") shouldn't replay the intro.
+  // Coming back mid-setup (after a restart) shouldn't replay the intro.
   if (state.step) skip();
   const wordmark = document.getElementById("wordmark") as HTMLCanvasElement | null;
-  const blanket = document.getElementById("blanket") as HTMLCanvasElement | null;
   if (wordmark) drawWordmark(wordmark);
-  const stopBlanket = blanket ? startBlanket(blanket) : () => {};
   startOnboarding(state, () => {
-    stopBlanket();
     root.classList.add("handoff");
     root.dataset.view = "app";
   });

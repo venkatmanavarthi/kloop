@@ -95,9 +95,6 @@ const never = new Promise<never>(() => {});
 
 contextBridge.exposeInMainWorld("krackloop", {
   onboarding: { state: async () => ({ platform: "darwin", completed: true, step: null }), save: async () => {} },
-  screen: { status: async () => "granted", openSettings: async () => {}, closeHelper: async () => {} },
-  notifications: { test: async () => true, openSettings: async () => {}, onClick: () => {} },
-  helper: { info: async () => ({ name: "KrackLoop", icon: "" }), startDrag() {}, close: async () => {} },
   sessions: { list: async () => listed(), save: async () => {}, remove: async () => {} },
   settings: { get: async () => settings, set: async () => settings, setKey: async () => settings },
   interview: {
@@ -107,7 +104,6 @@ contextBridge.exposeInMainWorld("krackloop", {
   },
   keepAwake: async () => {},
   speech: { requestMic: async () => true, transcribe: () => never, speak: () => never },
-  relaunch: async () => {},
   updates: { state: async () => ({ status: "none" }), onChange: () => {}, install: async () => {} },
 });
 
