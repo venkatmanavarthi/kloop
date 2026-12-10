@@ -1,6 +1,7 @@
-import { app, ipcMain, shell, type WebContents } from "electron";
-import { join } from "node:path";
+import { app, BrowserWindow, ipcMain, shell, type WebContents } from "electron";
+import { join, resolve } from "node:path";
 import * as labs from "../core/labs/runner";
+import { LABS_URL } from "../core/labs/remote";
 
 // The Labs page's side of src/core/labs: Docker and the lab scripts run here in the main process,
 // never in the page. Long operations stream status lines; terminals stream their output.
@@ -10,10 +11,24 @@ const send = (sender: WebContents, channel: string, payload: unknown) => {
 };
 
 export function registerLabs() {
-  // The labs bundle that ships with the app. A downloaded bundle can replace it with setLabsRoot.
-  labs.setLabsRoot(join(app.getAppPath(), "labs"));
+  // Labs are downloaded from their own repo and cached, so they keep working offline. To write labs,
+  // KRACKLOOP_LABS_DIR reads a local checkout of that repo's labs/ folder instead; KRACKLOOP_LABS_URL
+  // downloads from another copy (say, a local server for its dist/ folder).
+  const dir = process.env.KRACKLOOP_LABS_DIR;
+  labs.setLabsSource(
+    dir
+      ? { kind: "dir", dir: resolve(dir) }
+      : { kind: "remote", url: process.env.KRACKLOOP_LABS_URL || LABS_URL, cache: join(app.getPath("userData"), "labs-cache") },
+    () => {
+      for (const win of BrowserWindow.getAllWindows()) send(win.webContents, "labs:catalog-changed", null);
+    },
+  );
 
   ipcMain.handle("labs:catalog", () => labs.catalog());
+  ipcMain.handle("labs:refresh", async () => {
+    await labs.refreshLabs();
+    return labs.catalog();
+  });
   ipcMain.handle("labs:docker", () => labs.dockerStatus());
   ipcMain.handle("labs:get-docker", () => shell.openExternal("https://docs.docker.com/get-started/get-docker/"));
 

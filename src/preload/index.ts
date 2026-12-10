@@ -3,14 +3,15 @@ import type { Feedback, Plan, Session, Setup, Turn } from "../core/sessions";
 import type { LineEvent } from "../core/interviewer";
 import type { KeyName, Settings, SettingsView } from "../core/settings";
 import type { UpdateState } from "../main/updater";
-import type { CheckResult, DockerStatus, FileEntry, LabEntry, OpenEvent, Progress, TutorEvent } from "../core/labs/runner";
+import type { CheckResult, DockerStatus, FileEntry, LabEntry, OpenEvent, Progress, SourceStatus, TutorEvent } from "../core/labs/runner";
 
 export type { Feedback, Focus, Kind, Level, Plan, Session, Setup, Turn, Verdict } from "../core/sessions";
 export type { LineEvent } from "../core/interviewer";
 export type { Board, BoardEdge, BoardNode, BoardOps } from "../core/board";
 export type { KeyName, LlmProvider, SettingsView, SttProvider, TtsProvider } from "../core/settings";
 export type { UpdateState } from "../main/updater";
-export type { CheckResult, DockerStatus, FileEntry, LabEntry, OpenEvent, Progress, TutorEvent } from "../core/labs/runner";
+export type { CheckResult, DockerStatus, FileEntry, LabEntry, OpenEvent, Progress, SourceStatus, TutorEvent } from "../core/labs/runner";
+export type LabsCatalog = { labs: LabEntry[]; errors: string[]; source: SourceStatus };
 
 export type LabStatus = OpenEvent & { labId: string };
 
@@ -68,7 +69,13 @@ const api = {
   },
   // Hands-on labs (labs.html): Docker containers, their files and terminals, all driven from main.
   labs: {
-    catalog: (): Promise<{ labs: LabEntry[]; errors: string[] }> => ipcRenderer.invoke("labs:catalog"),
+    catalog: (): Promise<LabsCatalog> => ipcRenderer.invoke("labs:catalog"),
+    /** Downloads new and updated labs now (the Retry button). */
+    refresh: (): Promise<LabsCatalog> => ipcRenderer.invoke("labs:refresh"),
+    /** New or updated labs finished downloading in the background. */
+    onCatalogChange: (callback: () => void) => {
+      ipcRenderer.on("labs:catalog-changed", () => callback());
+    },
     docker: (): Promise<DockerStatus> => ipcRenderer.invoke("labs:docker"),
     /** Opens Docker's install page in the browser. */
     getDocker: (): Promise<void> => ipcRenderer.invoke("labs:get-docker"),

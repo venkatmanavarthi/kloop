@@ -132,18 +132,15 @@ Each step breaks something in a real container on your machine. You fix it in a 
 Monaco editor, and the next step unlocks once **Check** passes. Labs need Docker and touch only
 containers named `krackloop-lab-*`.
 
-A lab is a folder in `labs/`:
+Labs aren't built into the app. They're written in their own repo,
+[kloop-practice](https://github.com/venkatmanavarthi/kloop-practice), which publishes a catalog
+and one bundle per lab. The app downloads new and updated labs, checks each bundle's sha256 and
+validates it before using it, and keeps a copy so labs work offline (`src/core/labs/remote.ts`).
 
-```
-labs/<lab>/lab.json          id, version, track, image, steps and hints
-labs/<lab>/files/…           copied into the container's workdir
-labs/<lab>/setup.sh          runs once in a fresh container
-labs/<lab>/steps/<step>/     README.md, break.sh, check.sh (exit 0 = fixed), solution.sh
-```
+To write labs, check out kloop-practice next to this repo, then:
 
-Steps build on each other: step N starts from the solved state of every step before it. Scripts run
-only inside the container and are never written into it, so the check and the solution stay hidden.
-Run `bun run labs:verify` after changing a lab.
+- `KRACKLOOP_LABS_DIR=../kloop-practice/labs bun run dev` runs the app on your local labs.
+- `bun run labs:verify [lab-id…]` proves every step: broken must fail its check, solved must pass.
 
 ## Website
 

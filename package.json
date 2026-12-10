@@ -49,7 +49,6 @@
     "files": [
       "dist/**/*",
       "assets/**/*",
-      "labs/**/*",
       "package.json"
     ],
     "mac": {

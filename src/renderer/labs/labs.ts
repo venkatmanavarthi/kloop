@@ -1,7 +1,7 @@
 import "@xterm/xterm/css/xterm.css";
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
-import type { CheckResult, DockerStatus, FileEntry, LabEntry } from "../../preload";
+import type { CheckResult, DockerStatus, FileEntry, LabEntry, LabsCatalog } from "../../preload";
 import { inline, markdown } from "./markdown";
 import { languageFor, monaco } from "./monaco";
 
@@ -100,9 +100,18 @@ $("setup-install").addEventListener("click", () => api.getDocker());
 
 // ───────────────────────── Catalog ─────────────────────────
 
+/** Steps passed so far. */
+const stepsDone = (l: LabEntry) => {
+  const p = l.progress;
+  return p ? (p.completed ? l.steps.length : p.step + (p.passed ? 1 : 0)) : 0;
+};
+const percent = (l: LabEntry) => Math.round((stepsDone(l) / l.steps.length) * 100);
+
 function renderCatalog() {
   const tracks = $("tracks");
   tracks.replaceChildren();
+  // Nothing downloaded yet: the message above says why, and empty tracks would only say "Coming soon".
+  if (!entries.length) return;
   const ready = docker?.state === "ready";
   for (const [track, info] of Object.entries(TRACKS)) {
     const labs = entries.filter((l) => l.track === track);
@@ -111,7 +120,8 @@ function renderCatalog() {
     if (!labs.length) list.append(make("p", "ltrack__soon", "Coming soon."));
     for (const l of labs) {
       const p = l.progress;
-      const done = p ? (p.completed ? l.steps.length : p.step + (p.passed ? 1 : 0)) : 0;
+      const done = stepsDone(l);
+      const pct = percent(l);
       const card = make(
         "button",
         "lcard",
@@ -122,7 +132,7 @@ function renderCatalog() {
           "span",
           "lcard__progress",
           make("span", "lcard__dots", ...l.steps.map((_, i) => make("i", i < done ? "done" : p && i === p.step && !p.completed ? "now" : ""))),
-          make("span", "", p?.completed ? "Completed" : p ? `Step ${p.step + 1} of ${l.steps.length}` : "Not started"),
+          make("span", "", p?.completed ? "100% · Completed" : p ? `${pct}% · Step ${p.step + 1} of ${l.steps.length}` : "Not started"),
         ),
       ) as HTMLButtonElement;
       card.type = "button";
@@ -136,13 +146,47 @@ function renderCatalog() {
   }
 }
 
-async function loadCatalog() {
-  const { labs, errors } = await api.catalog();
+function showCatalogResult({ labs, errors, source }: LabsCatalog) {
   entries = labs;
   $("catalog-errors").hidden = !errors.length;
   $("catalog-errors").textContent = errors.length ? `Some labs couldn't be loaded: ${errors.join("; ")}` : "";
+  // Labs are downloaded, not built in: say when that's happening or why it failed.
+  const box = $("catalog-source");
+  const [state, text] = source.local
+    ? ["info", "Showing labs from your local folder (KRACKLOOP_LABS_DIR)."]
+    : source.error && !labs.length
+      ? ["error", `Couldn't download labs. Check your internet connection. (${source.error})`]
+      : source.error
+        ? ["info", "You're offline, so these are the labs downloaded earlier."]
+        : source.syncing && !labs.length
+          ? ["info", "Downloading labs…"]
+          : ["", ""];
+  box.hidden = !text;
+  box.dataset.state = state!;
+  $("catalog-source-text").textContent = text!;
+  $("catalog-retry").hidden = !source.error;
   renderCatalog();
 }
+
+async function loadCatalog() {
+  showCatalogResult(await api.catalog());
+}
+
+$("catalog-retry").addEventListener("click", async () => {
+  const retry = $<HTMLButtonElement>("catalog-retry");
+  retry.disabled = true;
+  $("catalog-source-text").textContent = "Downloading labs…";
+  try {
+    showCatalogResult(await api.refresh());
+  } finally {
+    retry.disabled = false;
+  }
+});
+
+// New or updated labs arrived in the background.
+api.onCatalogChange(() => {
+  if (!$("catalog").hidden) loadCatalog();
+});
 
 async function showCatalog() {
   if (lab) {
@@ -220,6 +264,11 @@ function renderLab() {
       return item;
     }),
   );
+
+  const pct = percent(lab);
+  $("lab-progress-fill").style.width = `${pct}%`;
+  $("lab-progress").setAttribute("aria-valuenow", String(pct));
+  $("lab-progress-text").textContent = `${pct}% complete`;
 
   $("step-title").textContent = `${p.step + 1}. ${step.title}`;
   $("doc").replaceChildren(markdown(step.doc));
@@ -379,6 +428,9 @@ const editor = monaco.editor.create($("editor"), {
   padding: { top: 10 },
   tabSize: 4,
   fixedOverflowWidgets: true,
+  // No linting: finding the problem from the error and the terminal is the lesson. (Monaco's
+  // language services aren't loaded either, see monaco.ts; this keeps squiggles off regardless.)
+  renderValidationDecorations: "off",
 });
 
 const open = new Map<string, OpenFile>();

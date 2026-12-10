@@ -42,6 +42,10 @@
           </div>
         </section>
 
+        <div class="lcat__source" id="catalog-source" hidden>
+          <span id="catalog-source-text"></span>
+          <button class="lbtn lbtn--ghost" type="button" id="catalog-retry" hidden>Try again</button>
+        </div>
         <p class="lcat__errors" id="catalog-errors" hidden></p>
         <div id="tracks"></div>
       </div>
@@ -50,6 +54,10 @@
     <!-- One lab: steps and instructions on the left; the editor and a terminal on the right. -->
     <main class="llab" id="lab" hidden>
       <aside class="lside">
+        <div class="lprogress">
+          <div class="lprogress__bar" role="progressbar" id="lab-progress" aria-valuemin="0" aria-valuemax="100"><i id="lab-progress-fill"></i></div>
+          <span class="lprogress__text" id="lab-progress-text"></span>
+        </div>
         <ol class="lsteps" id="steps" aria-label="Steps"></ol>
 
         <div class="lside__scroll">

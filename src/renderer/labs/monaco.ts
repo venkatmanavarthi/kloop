@@ -1,6 +1,7 @@
 // Monaco, trimmed to what a lab needs: the core editor, the everyday editing features and the
 // languages labs use. editor.main would also pull in the TypeScript, CSS, HTML and JSON language
 // services and their workers, which are most of Monaco's size and need workers of their own.
+// They're also the linters, and labs deliberately have none: the learner finds the problem.
 import * as monaco from "monaco-editor/editor/editor.api.js";
 
 import "../../../node_modules/monaco-editor/esm/vs/base/browser/ui/codicons/codicon/codicon.css";

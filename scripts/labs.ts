@@ -1,4 +1,7 @@
-// Proves every lab works: `bun scripts/labs.ts [lab-id…]`.
+// Proves every lab works: `bun run labs:verify [lab-id…]`.
+// Labs live in their own repo (kloop-practice), checked out next to this one; KRACKLOOP_LABS_DIR
+// points at another labs/ folder. Uses the app's own loader and Docker client, so a lab that passes
+// here runs the same way in the app.
 // In a fresh container per lab, each step's broken state must fail its check, and its solution must
 // pass it. Later steps build on the solved earlier ones, exactly as the app replays them.
 // Needs a running Docker. Exits non-zero if any step misbehaves, so CI can gate on it.
@@ -6,8 +9,9 @@ import { resolve } from "node:path";
 import { loadLabs, type Lab } from "../src/core/labs/catalog";
 import * as docker from "../src/core/labs/docker";
 
-const root = resolve(import.meta.dir, "..", "labs");
+const root = resolve(process.env.KRACKLOOP_LABS_DIR ?? resolve(import.meta.dir, "..", "..", "kloop-practice", "labs"));
 const only = process.argv.slice(2);
+console.log(`Labs from ${root}`);
 
 const { labs, errors } = await loadLabs(root);
 for (const error of errors) console.error(`✗ ${error}`);
@@ -32,9 +36,14 @@ for (const l of labs.filter((l) => !only.length || only.includes(l.id))) {
       workdir: l.workdir,
       labels: { "com.krackloop.labtest": l.id },
       memoryBytes: l.memoryMb * 1024 * 1024,
+      pidsLimit: l.pidsLimit,
       privileged: l.privileged,
     });
     try {
+      if (l.boot.trim()) {
+        const booted = await run(l, id, l.boot);
+        if (booted.code !== 0) throw new Error(`boot.sh failed: ${booted.stderr || booted.stdout}`);
+      }
       await docker.exec(id, ["mkdir", "-p", l.workdir]);
       if (l.files.length) await docker.putFiles(id, l.workdir, l.files);
       const setup = await run(l, id, l.setup);
@@ -51,6 +60,18 @@ for (const l of labs.filter((l) => !only.length || only.includes(l.id))) {
         const fixed = await run(l, id, step.check);
         if (fixed.code !== 0) throw new Error(`${label}: the check fails after the solution: ${fixed.stdout}${fixed.stderr}`);
         console.log(`${label}  ✓  broken: ${broken.stdout.trim().split("\n")[0]}`);
+      }
+      // Quitting the app stops the container; reopening starts it and runs boot.sh again. The
+      // learner's fixed state (and the lab's services) must come back.
+      if (l.boot.trim()) {
+        await docker.stop(id);
+        for (let i = 0; i < 30 && (await docker.inspect(id))?.running; i++) await Bun.sleep(500);
+        await docker.start(id);
+        const booted = await run(l, id, l.boot);
+        if (booted.code !== 0) throw new Error(`boot.sh failed after a restart: ${booted.stderr || booted.stdout}`);
+        const again = await run(l, id, l.steps.at(-1)!.check);
+        if (again.code !== 0) throw new Error(`after a restart, the last check fails: ${again.stdout}${again.stderr}`);
+        console.log("  ↻ restart  ✓  services come back and the last check still passes");
       }
     } finally {
       await docker.remove(name);

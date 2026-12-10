@@ -167,6 +167,7 @@ export type ContainerSpec = {
   env?: string[];
   memoryBytes?: number;
   privileged?: boolean;
+  pidsLimit?: number;
 };
 
 export type ContainerState = { id: string; running: boolean; labels: Record<string, string> };
@@ -183,7 +184,10 @@ export async function inspect(name: string): Promise<ContainerState | null> {
 export async function run(spec: ContainerSpec): Promise<string> {
   const { Id } = await json<{ Id: string }>("POST", `/containers/create?name=${encodeURIComponent(spec.name)}`, {
     Image: spec.image,
-    Cmd: ["sleep", "infinity"],
+    // A lab container just stays up for exec and the terminal, whatever the image's own entrypoint
+    // (k3s's is k3s itself; dind's starts a daemon). boot.sh starts the lab's services instead.
+    Entrypoint: ["sleep"],
+    Cmd: ["infinity"],
     WorkingDir: spec.workdir,
     Labels: spec.labels,
     Env: ["TERM=xterm-256color", "LANG=C.UTF-8", ...(spec.env ?? [])],
@@ -191,7 +195,7 @@ export async function run(spec: ContainerSpec): Promise<string> {
     HostConfig: {
       Init: true, // so `sleep` exits on stop instead of waiting out the timeout
       Memory: spec.memoryBytes ?? 1024 * 1024 * 1024,
-      PidsLimit: 512,
+      PidsLimit: spec.pidsLimit ?? 512,
       Privileged: spec.privileged ?? false,
     },
   });
