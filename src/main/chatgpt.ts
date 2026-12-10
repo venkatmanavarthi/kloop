@@ -149,7 +149,7 @@ function listen(server: Server): Promise<number> {
 }
 
 const PAGE = (text: string) =>
-  `<!doctype html><meta charset="utf-8"><title>KrackLoop</title><body style="font:16px system-ui;background:#0a0a0a;color:#f5f5f5;display:grid;place-items:center;height:100vh;margin:0"><p>${text}</p></body>`;
+  `<!doctype html><meta charset="utf-8"><title>KrackLoop</title><body style="font:16px system-ui;background:#ffffff;color:#0a0a0a;display:grid;place-items:center;height:100vh;margin:0"><p>${text}</p></body>`;
 
 /** Opens the browser to sign in and resolves once the candidate is signed in. */
 export async function signIn(): Promise<ChatGptStatus> {

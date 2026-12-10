@@ -1,4 +1,4 @@
-import { WHITE } from "./theme";
+import { inkColor } from "./theme";
 
 // A sheet of dots hung from the top edge. It swings like a pendulum, with the swing
 // lagging further down so it travels through the cloth, and soft folds catch the light.
@@ -58,7 +58,7 @@ export function startBlanket(canvas: HTMLCanvasElement) {
       }
     }
 
-    ctx!.fillStyle = WHITE;
+    ctx!.fillStyle = inkColor();
     for (let i = 0; i < BUCKETS; i++) {
       ctx!.globalAlpha = 0.12 + (i / (BUCKETS - 1)) * 0.43;
       ctx!.fill(paths[i]!);

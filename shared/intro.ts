@@ -1,6 +1,6 @@
 // The dotted "KrackLoop" intro: dots fly in, "Krack" cracks, a shimmer sweeps across.
 // Shared by the Electron app and the website.
-import { FONT, GRAY, WHITE } from "./theme";
+import { FONT, inkColor, softInkColor } from "./theme";
 
 // Timeline in seconds; the CSS delays in shared/intro.css are tuned to these.
 const FLY = 1.0; // how long one dot takes to reach its place
@@ -124,7 +124,7 @@ function layout(canvas: HTMLCanvasElement): Layout {
         delay: 0.1 + u * SWEEP + Math.random() * 0.12,
         u,
         side: inKrack ? (y < crackY(x, left, capTop, krackW, capH) ? -1 : 1) : 0,
-        color: inKrack ? WHITE : GRAY,
+        color: inKrack ? inkColor() : softInkColor(),
       });
     }
   }
@@ -194,7 +194,7 @@ export function startIntro(canvas: HTMLCanvasElement, finished = false) {
       ctx!.fill();
     }
 
-    // The crack itself: a white jagged line that streaks across "Krack" and fades.
+    // The crack itself: a jagged line in the main ink that streaks across "Krack" and fades.
     if (ct > 0 && ct < 0.55) {
       const [firstX] = CRACK[0]!;
       const [lastX] = CRACK[CRACK.length - 1]!;
@@ -203,7 +203,7 @@ export function startIntro(canvas: HTMLCanvasElement, finished = false) {
         [left + (px / 100) * krackW, capTop + (py / 100) * capH] as const;
 
       ctx!.globalAlpha = ct < 0.14 ? 1 : 1 - (ct - 0.14) / 0.41;
-      ctx!.strokeStyle = "#fff";
+      ctx!.strokeStyle = inkColor();
       ctx!.lineWidth = 2;
       ctx!.lineJoin = "round";
       ctx!.beginPath();
