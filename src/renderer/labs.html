@@ -29,8 +29,9 @@
       <div class="lcat__inner">
         <h1 class="lcat__title"><span class="prompt">$</span> labs</h1>
         <p class="lcat__lede">
-          Each step breaks something in a real environment on your machine. Investigate it in the terminal, fix it,
-          and click <b>Check</b>. The next step unlocks once it passes.
+          Hands-on labs in a real environment on your machine. Each lab teaches first: <b>Learn</b> steps have you do
+          the thing on a working system, then <b>Fix</b> steps break it, and you investigate in the terminal and fix it.
+          Click <b>Check</b> to unlock the next step.
         </p>
 
         <section class="lsetup" id="setup" data-state="checking">
@@ -47,6 +48,8 @@
           <button class="lbtn lbtn--ghost" type="button" id="catalog-retry" hidden>Try again</button>
         </div>
         <p class="lcat__errors" id="catalog-errors" hidden></p>
+        <button class="lcontinue" type="button" id="continue" hidden></button>
+        <nav class="lfilters" id="track-tabs" aria-label="Tracks"></nav>
         <div id="tracks"></div>
       </div>
     </main>
@@ -61,6 +64,7 @@
         <ol class="lsteps" id="steps" aria-label="Steps"></ol>
 
         <div class="lside__scroll">
+          <span class="ldoc__kind" id="step-kind"></span>
           <h2 class="ldoc__title" id="step-title"></h2>
           <article class="ldoc" id="doc"></article>
 

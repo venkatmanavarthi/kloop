@@ -21,12 +21,15 @@ const message = (error: unknown) =>
   (error instanceof Error ? error.message : String(error)).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
 
 const TRACKS: Record<string, { name: string; blurb: string }> = {
-  python: { name: "Python", blurb: "Virtualenvs, imports, packaging and the things that break them." },
-  go: { name: "Go", blurb: "Modules, races, and services that misbehave under load." },
+  linux: { name: "Linux", blurb: "The shell, permissions, processes, disks and networks: what everything else runs on." },
   docker: { name: "Docker", blurb: "Images that won't build, containers that won't stay up." },
   kubernetes: { name: "Kubernetes", blurb: "Pods in CrashLoopBackOff, probes, ConfigMaps and Services." },
+  python: { name: "Python", blurb: "Virtualenvs, imports, packaging and the things that break them." },
+  go: { name: "Go", blurb: "Modules, races, and services that misbehave under load." },
 };
 const LEVELS = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
+const KINDS = { learn: "Learn", fix: "Fix" };
+const RANK = { beginner: 0, intermediate: 1, advanced: 2 };
 
 let docker: DockerStatus | null = null;
 let entries: LabEntry[] = [];
@@ -107,27 +110,80 @@ const stepsDone = (l: LabEntry) => {
 };
 const percent = (l: LabEntry) => Math.round((stepsDone(l) / l.steps.length) * 100);
 
+const LAST = "krackloop.labs.last";
+const TAB = "krackloop.labs.track";
+
 function renderCatalog() {
   const tracks = $("tracks");
   tracks.replaceChildren();
   // Nothing downloaded yet: the message above says why, and empty tracks would only say "Coming soon".
+  $("track-tabs").replaceChildren();
+  $("continue").hidden = true;
   if (!entries.length) return;
   const ready = docker?.state === "ready";
-  for (const [track, info] of Object.entries(TRACKS)) {
-    const labs = entries.filter((l) => l.track === track);
-    const section = make("section", "ltrack", make("h2", "ltrack__name", info.name), make("p", "ltrack__blurb", info.blurb));
+  // Tracks this build doesn't describe yet still show, after the known ones.
+  const unknown = [...new Set(entries.map((l) => l.track))].filter((t) => !TRACKS[t]).sort();
+  const known = Object.entries(TRACKS).filter(([t]) => entries.some((l) => l.track === t));
+  const all = [...known, ...unknown.map((t) => [t, { name: t[0]!.toUpperCase() + t.slice(1), blurb: "" }] as const)];
+
+  // Pick up where you left off: the lab opened last, unless it's finished.
+  const last = entries.find((l) => l.id === localStorage.getItem(LAST));
+  if (last?.progress && !last.progress.completed) {
+    const b = $("continue") as HTMLButtonElement;
+    b.replaceChildren(
+      make("span", "lcontinue__label", "Continue"),
+      make("span", "lcontinue__title", last.title),
+      make("span", "lcontinue__meta", `Step ${last.progress.step + 1} of ${last.steps.length} · ${last.steps[last.progress.step]?.title ?? ""}`),
+      make("span", "lcontinue__go", "→"),
+    );
+    b.disabled = !ready;
+    b.onclick = () => openLab(last.id);
+    b.hidden = false;
+  }
+
+  // One track at a time, or all of them.
+  const tab = localStorage.getItem(TAB) ?? "all";
+  const shown = tab === "all" || !all.some(([t]) => t === tab) ? "all" : tab;
+  for (const [track, name] of [["all", "All"], ...all.map(([t, info]) => [t, info.name])] as [string, string][]) {
+    const b = make("button", "lfilter", name) as HTMLButtonElement;
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(track === shown));
+    b.addEventListener("click", () => {
+      localStorage.setItem(TAB, track);
+      renderCatalog();
+    });
+    $("track-tabs").append(b);
+  }
+
+  for (const [track, info] of all) {
+    if (shown !== "all" && track !== shown) continue;
+    // Beginner to advanced, then in the order the lab's author set.
+    const labs = entries
+      .filter((l) => l.track === track)
+      .sort((a, b) => RANK[a.level] - RANK[b.level] || a.order - b.order || a.title.localeCompare(b.title));
+    const finished = labs.filter((l) => l.progress?.completed).length;
+    const section = make(
+      "section",
+      "ltrack",
+      make("div", "ltrack__head", make("h2", "ltrack__name", info.name), make("span", "ltrack__count", `${finished} of ${labs.length} labs completed`)),
+      make("p", "ltrack__blurb", info.blurb),
+    );
     const list = make("div", "ltrack__labs");
     if (!labs.length) list.append(make("p", "ltrack__soon", "Coming soon."));
     for (const l of labs) {
       const p = l.progress;
       const done = stepsDone(l);
       const pct = percent(l);
+      const learn = l.steps.filter((st) => st.kind === "learn").length;
+      const level = make("span", "lcard__level", LEVELS[l.level]);
+      level.dataset.level = l.level;
       const card = make(
         "button",
         "lcard",
+        level,
         make("span", "lcard__title", l.title),
         make("span", "lcard__summary", l.summary),
-        make("span", "lcard__meta", `${LEVELS[l.level]} · ${l.steps.length} steps · ~${l.minutes} min`),
+        make("span", "lcard__meta", `${learn} learn · ${l.steps.length - learn} fix · ~${l.minutes} min`),
         make(
           "span",
           "lcard__progress",
@@ -205,10 +261,48 @@ $("to-catalog").addEventListener("click", showCatalog);
 
 // ───────────────────────── Lab screen ─────────────────────────
 
+// Code that isn't shell: YAML, Dockerfiles, Go, Python. Only shell blocks get paste buttons.
+const NOT_SHELL = /^\s*([\w.-]+:(\s|$)|[A-Z]{3,}\b|package |func |import |type |def |class |async |await |return |if |for .* in .*:|\}|\{|- |#!)|:=|\{\s*$|:\s*$/;
+
+/** In shell blocks of the instructions, a button per command types it into the terminal (without Enter). */
+function addPasteButtons(doc: HTMLElement) {
+  for (const code of doc.querySelectorAll("pre > code")) {
+    const lines = (code.textContent ?? "").split("\n");
+    const commands = lines.filter((l) => l.trim() && !l.trim().startsWith("#"));
+    if (!commands.length || commands.some((l) => NOT_SHELL.test(l))) continue;
+    code.replaceChildren(
+      ...lines.map((line) => {
+        const row = make("span", "lcmd", line);
+        // A comment after two or more spaces explains the command; it isn't part of it.
+        const command = line.replace(/\s{2,}#.*$/, "").trim();
+        if (command && !command.startsWith("#")) {
+          const b = make("button", "lcmd__paste", "▸") as HTMLButtonElement;
+          b.type = "button";
+          b.title = `Type into the terminal: ${command}`;
+          b.addEventListener("click", () => {
+            if (!session) return;
+            session.write(command);
+            term?.focus();
+          });
+          row.prepend(b);
+        }
+        return row;
+      }),
+    );
+    code.parentElement!.classList.add("lshell");
+  }
+}
+
 let opening: string | null = null;
 
 async function openLab(id: string) {
+  if (opening) return; // one lab at a time: a second open would mix their files and terminals
+  if (lab) {
+    await saveAll().catch(() => {});
+    leaveLab();
+  }
   opening = id;
+  localStorage.setItem(LAST, id);
   try {
     lab = await busy("Starting the lab…", () => api.open(id));
   } catch (error) {
@@ -257,7 +351,8 @@ function renderLab() {
   $("steps").replaceChildren(
     ...lab.steps.map((s, i) => {
       const state = i < p.step || (i === p.step && p.passed) ? "passed" : i === p.step ? "current" : "locked";
-      const item = make("li", "lstep", make("span", "lstep__mark"), make("span", "lstep__title", s.title));
+      const item = make("li", "lstep", make("span", "lstep__mark"), make("span", "lstep__title", s.title), make("span", "lstep__kind", KINDS[s.kind]));
+      item.dataset.kind = s.kind;
       item.dataset.state = state;
       item.title = state === "locked" ? "Pass the step before it to unlock" : s.title;
       if (i === p.step) item.setAttribute("aria-current", "step");
@@ -270,8 +365,11 @@ function renderLab() {
   $("lab-progress").setAttribute("aria-valuenow", String(pct));
   $("lab-progress-text").textContent = `${pct}% complete`;
 
+  $("step-kind").textContent = KINDS[step.kind];
+  $("step-kind").dataset.kind = step.kind;
   $("step-title").textContent = `${p.step + 1}. ${step.title}`;
   $("doc").replaceChildren(markdown(step.doc));
+  addPasteButtons($("doc"));
 
   const last = p.step === lab.steps.length - 1;
   $("next").hidden = !p.passed || last;
@@ -335,7 +433,8 @@ $("check").addEventListener("click", async () => {
 $("next").addEventListener("click", async () => {
   if (!lab) return;
   try {
-    lab.progress = await busy("Breaking something…", () => api.next(lab!.id));
+    const coming = lab.steps[lab.progress!.step + 1];
+    lab.progress = await busy(coming?.kind === "learn" ? "Setting up the next step…" : "Breaking something…", () => api.next(lab!.id));
   } catch (error) {
     alert(message(error));
     return;
@@ -494,8 +593,11 @@ async function openFile(path: string, focus = true) {
   if (!lab) return;
   const existing = open.get(path);
   if (existing) return focus ? show(existing) : undefined;
+  const labId = lab.id;
   try {
-    const { text, binary } = await api.read(lab.id, path);
+    const { text, binary } = await api.read(labId, path);
+    // The learner may have left, or switched labs, while the file was read.
+    if (lab?.id !== labId || open.has(path)) return;
     if (binary) return alert(`${path} isn't a text file.`);
     const model = monaco.editor.createModel(text, languageFor(path), monaco.Uri.from({ scheme: "lab", path: `/${path}` }));
     const f: OpenFile = { path, model, saved: model.getAlternativeVersionId(), base: text, view: null };

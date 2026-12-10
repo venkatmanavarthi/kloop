@@ -21,7 +21,9 @@ import { z } from "zod";
 // Scripts run only inside the lab's container, never on the host, and are passed in as arguments
 // rather than written to disk, so the learner can't read the check or the solution in the container.
 
-export const Track = z.enum(["python", "go", "docker", "kubernetes"]);
+// Any name: the app lists the tracks it knows first, and shows new ones after them, so a new track
+// in the labs repo never needs an app release.
+export const Track = z.string().regex(/^[a-z0-9-]+$/);
 export type Track = z.infer<typeof Track>;
 
 const LabFile = z.object({
@@ -32,6 +34,8 @@ const LabFile = z.object({
   summary: z.string(),
   level: z.enum(["beginner", "intermediate", "advanced"]),
   minutes: z.number().int().positive(),
+  // Where the lab sits among labs of the same track and level (lower first).
+  order: z.number().int().default(100),
   image: z.string(),
   workdir: z.string().default("/lab"),
   shell: z.string().default("bash"),
@@ -47,6 +51,8 @@ const LabFile = z.object({
       z.object({
         id: z.string().regex(/^[a-z0-9-]+$/),
         title: z.string(),
+        /** learn: do or build something on a working system. fix: something was broken; find and fix it. */
+        kind: z.enum(["learn", "fix"]).default("fix"),
         hints: z.array(z.string()).default([]),
         /** Files to open in the editor for this step, relative to workdir. */
         open: z.array(z.string()).optional(),
@@ -55,7 +61,7 @@ const LabFile = z.object({
     .min(1),
 });
 
-export type Step = { id: string; title: string; hints: string[]; open?: string[]; doc: string; break: string; check: string; solution: string };
+export type Step = { id: string; title: string; kind: "learn" | "fix"; hints: string[]; open?: string[]; doc: string; break: string; check: string; solution: string };
 export type Lab = Omit<z.infer<typeof LabFile>, "steps"> & {
   steps: Step[];
   setup: string;

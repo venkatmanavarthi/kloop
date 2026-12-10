@@ -225,8 +225,9 @@
   background: var(--l-panel);
 }
 
+/* Docker is fine: the pill in the top bar says so, and the banner would only take room. */
 .lsetup[data-state="ready"] {
-  border-left-color: var(--l-green);
+  display: none;
 }
 
 .lsetup[data-state="missing"],
@@ -334,6 +335,7 @@
 }
 
 .lcard__meta {
+  margin-top: auto;
   color: var(--l-muted);
   font-size: 12.5px;
 }
@@ -545,8 +547,8 @@
   color: var(--l-fg);
   font-size: 13px;
   line-height: 1.45;
-  white-space: pre-wrap;
-  word-break: break-word;
+  white-space: pre;
+  overflow-x: auto;
 }
 
 .lresult {
@@ -900,3 +902,116 @@
     transform: translateX(290%);
   }
 }
+
+/* Learn steps teach on a working system; fix steps break something. */
+.lstep__kind {
+  margin-left: auto;
+  flex: none;
+  font: 10px var(--l-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--l-muted);
+  opacity: 0.7;
+}
+.lstep[data-kind="fix"] .lstep__kind { color: var(--l-orange); opacity: 0.9; }
+.lstep__title { min-width: 0; }
+
+.ldoc__kind {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 1px 7px;
+  border: 1px solid var(--l-line);
+  border-radius: 4px;
+  font: 11px var(--l-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--l-muted);
+}
+.ldoc__kind[data-kind="fix"] { color: var(--l-orange); border-color: #e9542070; }
+.ldoc__kind[data-kind="learn"] { color: var(--l-green); border-color: #8ae23459; }
+
+/* ── Catalog: continue, track tabs, levels ── */
+.lcontinue {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 14px;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 22px;
+  padding: 14px 18px;
+  border: 1px solid var(--l-orange);
+  border-radius: 8px;
+  background: var(--l-panel);
+  text-align: left;
+  cursor: pointer;
+}
+.lcontinue:disabled { opacity: 0.55; cursor: not-allowed; }
+.lcontinue__label {
+  grid-row: span 2;
+  color: var(--l-orange);
+  font: 600 12px var(--l-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.lcontinue__title { font-weight: 600; font-size: 15px; }
+.lcontinue__meta { grid-column: 2; color: var(--l-muted); font-size: 13px; }
+.lcontinue__go { grid-row: 1 / span 2; grid-column: 3; color: var(--l-orange); font-size: 18px; }
+
+.lfilters {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 -4px 22px;
+  padding: 8px 4px;
+  background: var(--l-bg);
+}
+.lfilter {
+  padding: 5px 12px;
+  border: 1px solid var(--l-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--l-soft);
+  font: 13px var(--l-sans);
+  cursor: pointer;
+}
+.lfilter:hover { border-color: var(--l-muted); }
+.lfilter[aria-pressed="true"] { border-color: var(--l-orange); color: var(--l-fg); background: #e9542018; }
+
+.ltrack__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ltrack__count { color: var(--l-muted); font-size: 12.5px; }
+
+.lcard__level {
+  align-self: flex-start;
+  padding: 1px 8px;
+  border: 1px solid var(--l-line);
+  border-radius: 999px;
+  color: var(--l-muted);
+  font: 11px var(--l-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lcard__level[data-level="intermediate"] { color: var(--l-soft); border-color: var(--l-muted); }
+.lcard__level[data-level="advanced"] { color: var(--l-fg); border-color: var(--l-soft); }
+
+/* ── Instructions: shell commands with a button that types them into the terminal ── */
+.lshell code { display: block; }
+.lcmd { display: block; position: relative; padding-left: 22px; }
+.lcmd__paste {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--l-muted);
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  opacity: 0.45;
+}
+.lcmd:hover .lcmd__paste { opacity: 1; color: var(--l-orange); }
