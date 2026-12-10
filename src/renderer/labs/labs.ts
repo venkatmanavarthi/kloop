@@ -261,6 +261,8 @@ $("to-catalog").addEventListener("click", showCatalog);
 
 // ───────────────────────── Lab screen ─────────────────────────
 
+$("review-back").addEventListener("click", () => review(null));
+
 // Code that isn't shell: YAML, Dockerfiles, Go, Python. Only shell blocks get paste buttons.
 const NOT_SHELL = /^\s*([\w.-]+:(\s|$)|[A-Z]{3,}\b|package |func |import |type |def |class |async |await |return |if |for .* in .*:|\}|\{|- |#!)|:=|\{\s*$|:\s*$/;
 
@@ -335,6 +337,7 @@ function leaveLab() {
 }
 
 function resetStepUi() {
+  viewing = null;
   lastCheck = "";
   hintsShown = 0;
   $("result").hidden = true;
@@ -343,10 +346,28 @@ function resetStepUi() {
   $("hints").replaceChildren();
 }
 
+/** A step the learner passed and reopened to re-read, or null for the current step. */
+let viewing: number | null = null;
+
+/** Passed steps (and every step of a finished lab) can be reopened, read-only. */
+const canReview = (i: number) => !!lab?.progress && (lab.progress.completed || i < lab.progress.step || (i === lab.progress.step && lab.progress.passed));
+
+function review(i: number | null) {
+  if (!lab?.progress) return;
+  viewing = i === null || i === lab.progress.step ? null : i;
+  renderLab();
+  document.querySelector(".lside__scroll")?.scrollTo({ top: 0 });
+}
+
 function renderLab() {
   if (!lab?.progress) return;
   const p = lab.progress;
-  const step = lab.steps[p.step]!;
+  if (viewing !== null && !canReview(viewing)) viewing = null;
+  const shown = viewing ?? p.step;
+  const step = lab.steps[shown]!;
+  $("lab").toggleAttribute("data-reviewing", viewing !== null);
+  $("review-text").textContent = viewing !== null ? `You passed this step. Your lab is on step ${p.step + 1}.` : "";
+  $("review-back").textContent = `Back to step ${p.step + 1}`;
 
   $("steps").replaceChildren(
     ...lab.steps.map((s, i) => {
@@ -354,8 +375,20 @@ function renderLab() {
       const item = make("li", "lstep", make("span", "lstep__mark"), make("span", "lstep__title", s.title), make("span", "lstep__kind", KINDS[s.kind]));
       item.dataset.kind = s.kind;
       item.dataset.state = state;
-      item.title = state === "locked" ? "Pass the step before it to unlock" : s.title;
+      item.title = state === "locked" ? "Pass the step before it to unlock" : canReview(i) && i !== p.step ? `Read "${s.title}" again` : s.title;
       if (i === p.step) item.setAttribute("aria-current", "step");
+      if (i === shown) item.dataset.shown = "";
+      if (canReview(i) || i === p.step) {
+        item.tabIndex = 0;
+        item.setAttribute("role", "button");
+        item.addEventListener("click", () => review(i));
+        item.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            review(i);
+          }
+        });
+      }
       return item;
     }),
   );
@@ -367,7 +400,7 @@ function renderLab() {
 
   $("step-kind").textContent = KINDS[step.kind];
   $("step-kind").dataset.kind = step.kind;
-  $("step-title").textContent = `${p.step + 1}. ${step.title}`;
+  $("step-title").textContent = `${shown + 1}. ${step.title}`;
   $("doc").replaceChildren(markdown(step.doc));
   addPasteButtons($("doc"));
 

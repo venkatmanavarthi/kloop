@@ -1015,3 +1015,27 @@
   opacity: 0.45;
 }
 .lcmd:hover .lcmd__paste { opacity: 1; color: var(--l-orange); }
+
+/* ── Re-reading a passed step: instructions only, no checking ── */
+.lstep[role="button"] { cursor: pointer; }
+.lstep[role="button"]:hover .lstep__title { color: var(--l-fg); }
+.lstep[data-shown]:not([data-state="current"]) { background: var(--l-raised); }
+.lstep[data-shown] .lstep__title { color: var(--l-fg); }
+
+.lreview { display: none; }
+.llab[data-reviewing] .lreview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--l-line);
+  border-radius: 6px;
+  background: var(--l-raised);
+  color: var(--l-soft);
+  font-size: 13px;
+}
+.llab[data-reviewing] #result,
+.llab[data-reviewing] .lhelp,
+.llab[data-reviewing] .lside__foot { display: none; }
