@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en" class="labs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Monaco and xterm.js add their own style rules at run time, so styles allow 'unsafe-inline'
+         here; scripts don't. The interview page (index.html) keeps its stricter policy. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; img-src 'self' data:; worker-src blob:"
+    />
+    <title>KrackLoop Labs</title>
+    <link rel="stylesheet" href="./labs/labs.css" />
+    <script type="module" src="./labs/labs.ts"></script>
+  </head>
+  <body>
+    <header class="lbar">
+      <a class="lbar__back" href="./index.html#home" title="Back to interviews">KrackLoop</a>
+      <span class="lbar__sep" aria-hidden="true">/</span>
+      <button class="lbar__crumb" type="button" id="to-catalog">Labs</button>
+      <span class="lbar__sep" id="crumb-sep" aria-hidden="true" hidden>/</span>
+      <span class="lbar__lab" id="crumb-lab"></span>
+      <span class="lbar__space"></span>
+      <span class="lbar__docker" id="docker-pill" data-state="checking">Checking Docker…</span>
+    </header>
+
+    <!-- Catalog: Docker setup, then every lab by track. -->
+    <main class="lcat" id="catalog">
+      <div class="lcat__inner">
+        <h1 class="lcat__title"><span class="prompt">$</span> labs</h1>
+        <p class="lcat__lede">
+          Each step breaks something in a real environment on your machine. Investigate it in the terminal, fix it,
+          and click <b>Check</b>. The next step unlocks once it passes.
+        </p>
+
+        <section class="lsetup" id="setup" data-state="checking">
+          <h2 class="lsetup__title" id="setup-title">Checking Docker…</h2>
+          <p class="lsetup__text" id="setup-text"></p>
+          <div class="lsetup__actions">
+            <button class="lbtn" type="button" id="setup-retry">Check again</button>
+            <button class="lbtn lbtn--ghost" type="button" id="setup-install" hidden>Get Docker</button>
+          </div>
+        </section>
+
+        <p class="lcat__errors" id="catalog-errors" hidden></p>
+        <div id="tracks"></div>
+      </div>
+    </main>
+
+    <!-- One lab: steps and instructions on the left; the editor and a terminal on the right. -->
+    <main class="llab" id="lab" hidden>
+      <aside class="lside">
+        <ol class="lsteps" id="steps" aria-label="Steps"></ol>
+
+        <div class="lside__scroll">
+          <h2 class="ldoc__title" id="step-title"></h2>
+          <article class="ldoc" id="doc"></article>
+
+          <section class="lresult" id="result" hidden>
+            <p class="lresult__head" id="result-head"></p>
+            <pre class="lresult__out" id="result-out"></pre>
+          </section>
+
+          <section class="lhelp">
+            <ol class="lhints" id="hints"></ol>
+            <div class="lsolution" id="solution" hidden>
+              <p class="lsolution__head">One way to fix it</p>
+              <pre id="solution-code"></pre>
+            </div>
+            <div class="ltutor" id="tutor" hidden>
+              <p class="ltutor__head">Tutor</p>
+              <p class="ltutor__text" id="tutor-text"></p>
+            </div>
+            <form class="lask" id="ask">
+              <input class="lask__input" id="ask-input" placeholder="Ask the tutor for a nudge…" autocomplete="off" />
+              <button class="lbtn lbtn--ghost" type="submit" id="ask-send">Ask</button>
+            </form>
+          </section>
+        </div>
+
+        <footer class="lside__foot">
+          <button class="lbtn lbtn--primary" type="button" id="check">Check</button>
+          <button class="lbtn lbtn--primary" type="button" id="next" hidden>Next step →</button>
+          <button class="lbtn lbtn--ghost" type="button" id="hint">Hint</button>
+          <button class="lbtn lbtn--ghost" type="button" id="show-solution" hidden>Show a solution</button>
+          <span class="lside__space"></span>
+          <button class="llink" type="button" id="reset" title="Put this step back to its broken state">Reset step</button>
+          <button class="llink" type="button" id="restart" title="Start the lab over from step 1">Start over</button>
+        </footer>
+      </aside>
+
+      <section class="lwork">
+        <div class="ledit">
+          <div class="ledit__bar">
+            <div class="ltabs" id="tabs" role="tablist"></div>
+            <select class="lfiles" id="files" aria-label="Open a file"></select>
+          </div>
+          <div class="ledit__body" id="editor"></div>
+          <div class="ledit__status">
+            <span id="file-status"></span>
+            <span class="lside__space"></span>
+            <button class="llink" type="button" id="eol" title="Line endings: click to switch" hidden></button>
+            <span id="lang"></span>
+          </div>
+        </div>
+        <div class="lsplit" id="split" role="separator" aria-orientation="horizontal" title="Drag to resize"></div>
+        <div class="lterm">
+          <div class="lterm__bar"><span>Terminal</span><span class="lside__space"></span><span id="term-where"></span></div>
+          <div class="lterm__body" id="terminal"></div>
+        </div>
+      </section>
+    </main>
+
+    <div class="lbusy" id="busy" hidden>
+      <div class="lbusy__box">
+        <p class="lbusy__text" id="busy-text">Working…</p>
+        <div class="lbusy__bar"><i id="busy-bar"></i></div>
+      </div>
+    </div>
+  </body>
+</html>

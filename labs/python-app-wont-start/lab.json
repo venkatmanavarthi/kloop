@@ -1,0 +1,45 @@
+{
+  "id": "python-app-wont-start",
+  "version": 1,
+  "track": "python",
+  "title": "The app that won't start",
+  "summary": "A small Python service refuses to run. Fix its virtualenv, a module that hides the standard library, and a start script that came from Windows.",
+  "level": "beginner",
+  "minutes": 20,
+  "image": "python:3.12-slim",
+  "workdir": "/lab",
+  "shell": "bash",
+  "memoryMb": 512,
+  "open": ["app.py", "run.sh"],
+  "steps": [
+    {
+      "id": "broken-venv",
+      "title": "The virtualenv points nowhere",
+      "hints": [
+        "Run `./run.sh` and read the error carefully. Which file does it say doesn't exist?",
+        "`ls -l .venv/bin/` shows where each `python` entry really points.",
+        "A virtualenv can't be moved or copied between machines. It's cheaper to rebuild one than to repair it."
+      ]
+    },
+    {
+      "id": "shadowed-module",
+      "title": "json has no attribute dumps",
+      "open": ["app.py"],
+      "hints": [
+        "The error says the `json` module has no `dumps`. The real `json` definitely does, so which `json` did Python import?",
+        "Ask Python directly: `.venv/bin/python -c 'import json; print(json.__file__)'`, run from the project folder.",
+        "The folder holding the script you run comes first on `sys.path`, ahead of the standard library."
+      ]
+    },
+    {
+      "id": "run-script",
+      "title": "A start script from Windows",
+      "open": ["run.sh"],
+      "hints": [
+        "There are two problems here. Fix the first error, then run it again.",
+        "`ls -l run.sh` shows the file's permissions. What does a script need before `./run.sh` can run it?",
+        "`cat -A run.sh` shows hidden characters. What's at the end of every line?"
+      ]
+    }
+  ]
+}

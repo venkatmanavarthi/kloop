@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, Menu, powerSaveBlocker, screen, systemPreferences } from "electron";
 import { closeHelper, registerOnboarding } from "./onboarding";
 import { registerCore } from "./ipc";
+import { registerLabs } from "./labs";
 import { registerUpdates } from "./updater";
 import { BACKGROUND, distFile, iconFile, webPreferences } from "./shared";
 
@@ -50,6 +51,7 @@ app.on("second-instance", () => {
 
 registerOnboarding(() => win);
 registerCore();
+registerLabs();
 registerUpdates();
 
 // A 45-minute interview shouldn't be interrupted by the display sleeping.

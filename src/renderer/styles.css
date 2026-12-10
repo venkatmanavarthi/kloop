@@ -585,6 +585,16 @@ html:not([data-view="app"]) .app {
   -webkit-app-region: no-drag;
 }
 
+/* Labs sits just before Settings, at the right. */
+.app .topbar a.link {
+  margin: 0 20px 0 auto;
+  text-decoration: none;
+}
+
+.app .topbar .update:not([hidden]) + a.link {
+  margin-left: 0;
+}
+
 /* A new version of the app: shown in the top bar, but never during an interview. */
 .update {
   margin: 0 16px 0 auto;
@@ -644,6 +654,13 @@ html:not([data-view="app"]) .app {
 }
 
 /* Interview kinds on the home screen */
+
+/* Hands-on labs: a full-width card under the interview kinds, linking to labs.html. */
+.kind--wide {
+  min-height: 0;
+  margin-top: 12px;
+  text-decoration: none;
+}
 
 .kinds {
   display: grid;

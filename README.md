@@ -123,6 +123,27 @@ The builds aren't code-signed yet, so macOS and Windows will warn the first time
 | `bun run icon` | Regenerate the app icon in `assets/` |
 | `bun run screenshots` | Recapture the website's app screenshots |
 | `bun run web:dev` | Preview the website |
+| `bun run labs:verify` | Prove every lab: broken fails its check, solved passes (needs Docker) |
+
+## Labs
+
+**Labs** (`labs.html`, linked from the home screen) teaches the skills behind the interview hands-on.
+Each step breaks something in a real container on your machine. You fix it in a terminal and the
+Monaco editor, and the next step unlocks once **Check** passes. Labs need Docker and touch only
+containers named `krackloop-lab-*`.
+
+A lab is a folder in `labs/`:
+
+```
+labs/<lab>/lab.json          id, version, track, image, steps and hints
+labs/<lab>/files/…           copied into the container's workdir
+labs/<lab>/setup.sh          runs once in a fresh container
+labs/<lab>/steps/<step>/     README.md, break.sh, check.sh (exit 0 = fixed), solution.sh
+```
+
+Steps build on each other: step N starts from the solved state of every step before it. Scripts run
+only inside the container and are never written into it, so the check and the solution stay hidden.
+Run `bun run labs:verify` after changing a lab.
 
 ## Website
 

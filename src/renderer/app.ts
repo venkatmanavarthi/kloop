@@ -9,6 +9,8 @@ const root = document.documentElement;
 // The Electron window is created hidden and shown on first paint; mountIntro waits for that.
 // It starts unskippable: on first launch the intro always plays through.
 const skip = mountIntro(false);
+// Coming back from Labs (labs.html links to index.html#home) shouldn't replay the intro.
+if (location.hash) skip();
 
 // Once the intro has been seen, a click or key cuts it short.
 function allowSkip() {
